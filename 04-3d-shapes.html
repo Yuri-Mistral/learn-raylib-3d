@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Shapes & Primitives &middot; raylib 3D</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧊</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">🧊 raylib <span>3D</span></a>
+  <span class="tagline">from 2D to your first 3D games</span>
+</header>
+<div class="layout">
+  <aside class="sidebar">
+    <nav>
+      <div class="nav-section">Start</div>
+      <a href="index.html">Home & learning path</a>
+      <div class="nav-section">Lessons</div>
+      <a href="01-3d-coordinates.html">1. 3D coordinates & vectors</a>
+      <a href="02-first-3d-scene.html">2. Your first 3D scene</a>
+      <a href="03-camera.html">3. Cameras in 3D</a>
+      <a href="04-3d-shapes.html">4. 3D shapes & primitives</a>
+      <a href="05-models.html">5. Loading 3D models</a>
+      <a href="06-lighting-materials.html">6. Lighting & materials</a>
+      <a href="07-3d-input.html">7. Input & movement in 3D</a>
+      <a href="08-3d-collision.html">8. 3D collision detection</a>
+      <div class="nav-section">Projects</div>
+      <a href="09-project-collector.html">9. 3D Coin Collector</a>
+      <a href="10-project-shooter.html">10. 3D Shooter</a>
+      <a href="11-next-steps.html">Next steps</a></nav>
+  </aside>
+  <main class="content">
+<h1><span class="pagenum">Lesson 4</span> 3D Shapes &amp; Primitives</h1>
+<p class="lede">raylib provides built-in functions for drawing 3D primitives. Learn to build complex scenes from cubes, spheres, cylinders, and more.</p>
+
+<h2>Cubes</h2>
+<p>The workhorse of 3D prototyping. Every 3D game starts with cubes.</p>
+<pre class="code"><code class="lang-c">// DrawCube: centered at position, with width (X), height (Y), length (Z)
+DrawCube((Vector3){ 0, 0, 0 }, 2.0f, 2.0f, 2.0f, RED);
+
+// DrawCubeV: same but takes a Vector3 for size
+DrawCubeV((Vector3){ 0, 0, 0 }, (Vector3){ 2, 2, 2 }, BLUE);
+
+// Wireframe versions
+DrawCubeWires((Vector3){ 0, 0, 0 }, 2.0f, 2.0f, 2.0f, BLACK);
+DrawCubeWiresV((Vector3){ 0, 0, 0 }, (Vector3){ 2, 2, 2 }, BLACK);</code></pre>
+<p>The cube is <strong>centered</strong> at the position &mdash; it extends half its width/height/length in each direction. A cube at <code>{0, 1, 0}</code> with height 2 sits on the ground (from Y=0 to Y=2).</p>
+
+<h2>Spheres</h2>
+<pre class="code"><code class="lang-c">// DrawSphere: center, radius, color
+DrawSphere((Vector3){ 0, 2, 0 }, 1.0f, GREEN);
+
+// DrawSphereEx: more control over tessellation (rings and slices)
+// More rings/slices = smoother sphere, more GPU cost
+DrawSphereEx((Vector3){ 3, 2, 0 }, 1.0f, 16, 16, GREEN);
+
+// Wireframe
+DrawSphereWires((Vector3){ 0, 2, 0 }, 1.0f, 8, 8, DARKGREEN);</code></pre>
+<p>The default <code>DrawSphere</code> uses reasonable tessellation. Use <code>DrawSphereEx</code> when you need very smooth spheres (close-up) or very low-poly ones (performance or style).</p>
+
+<h2>Cylinders</h2>
+<pre class="code"><code class="lang-c">// DrawCylinder: position, radiusTop, radiusBottom, height, slices, color
+// A cone is just a cylinder with radiusTop = 0
+DrawCylinder((Vector3){ 0, 1, 0 }, 0.5f, 0.5f, 2.0f, 16, BLUE);   // cylinder
+DrawCylinder((Vector3){ 3, 1, 0 }, 0.0f, 0.5f, 2.0f, 16, ORANGE);  // cone
+
+// DrawCylinderEx: more control (top/bottom radius, height, slices)
+DrawCylinderEx((Vector3){ 0, 1, 0 }, 0.5f, 0.3f, 2.0f, 16, 16, PURPLE);
+
+// Wireframe
+DrawCylinderWires((Vector3){ 0, 1, 0 }, 0.5f, 0.5f, 2.0f, 8, BLACK);</code></pre>
+<p>The position is at the <strong>base</strong> of the cylinder (unlike cubes and spheres which are centered). The cylinder extends upward from the position by <code>height</code>.</p>
+
+<h2>Planes</h2>
+<pre class="code"><code class="lang-c">// DrawPlane: center position, width (X), length (Z), color
+// Creates a flat plane on the XZ plane (the "floor")
+DrawPlane((Vector3){ 0, 0, 0 }, 10.0f, 10.0f, LIGHTGRAY);</code></pre>
+<p>Perfect for floors, ground, and shadows. The plane faces up (+Y normal).</p>
+
+<h2>Grid</h2>
+<pre class="code"><code class="lang-c">// DrawGrid: number of slices (lines on each side), spacing between lines
+DrawGrid(10, 1.0f);   // 20x20 unit grid with 1-unit spacing
+DrawGrid(20, 0.5f);   // finer grid</code></pre>
+<p>Always useful for debugging and orientation. The grid lies on the XZ plane at Y=0.</p>
+
+<h2>3D Lines and Points</h2>
+<pre class="code"><code class="lang-c">// Draw a line between two 3D points
+DrawLine3D((Vector3){ 0, 0, 0 }, (Vector3){ 5, 5, 5 }, RED);
+
+// Draw a single point in 3D space
+DrawPoint3D((Vector3){ 2, 3, 1 }, BLUE);
+
+// Draw a circle in 3D space (center, radius, rotation axis, rotation angle, color)
+DrawCircle3D((Vector3){ 0, 2, 0 }, 1.0f, (Vector3){ 0, 1, 0 }, 90.0f, GREEN);</code></pre>
+
+<h2>Building a scene from primitives</h2>
+<p>Here's a small scene combining multiple primitives:</p>
+<pre class="code"><code class="lang-c">#include "raylib.h"
+
+int main(void)
+{
+    InitWindow(800, 450, "3D Primitives");
+    SetTargetFPS(60);
+
+    Camera3D camera = { 0 };
+    camera.position = (Vector3){ 8.0f, 8.0f, 8.0f };
+    camera.target = (Vector3){ 0.0f, 1.0f, 0.0f };
+    camera.up = (Vector3){ 0.0f, 1.0f, 0.0f };
+    camera.fovy = 45.0f;
+    camera.projection = CAMERA_PERSPECTIVE;
+
+    while (!WindowShouldClose())
+    {
+        BeginDrawing();
+            ClearBackground(SKYBLUE);
+
+            BeginMode3D(camera);
+                // Ground
+                DrawPlane((Vector3){ 0, 0, 0 }, 20.0f, 20.0f, LIGHTGRAY);
+                DrawGrid(20, 1.0f);
+
+                // A house: cube body + cylinder/cone roof
+                DrawCube((Vector3){ -3, 1, 0 }, 2.0f, 2.0f, 2.0f, BEIGE);
+                DrawCylinder((Vector3){ -3, 2, 0 }, 0.0f, 1.5f, 1.5f, 4, RED);
+
+                // A tree: cylinder trunk + sphere leaves
+                DrawCylinder((Vector3){ 3, 0, 0 }, 0.2f, 0.3f, 2.0f, 8, BROWN);
+                DrawSphere((Vector3){ 3, 2.5f, 0 }, 1.0f, GREEN);
+
+                // A snowman: three spheres
+                DrawSphere((Vector3){ 0, 0.5f, 3 }, 0.5f, WHITE);
+                DrawSphere((Vector3){ 0, 1.3f, 3 }, 0.35f, WHITE);
+                DrawSphere((Vector3){ 0, 1.9f, 3 }, 0.25f, WHITE);
+            EndMode3D();
+
+            DrawText("Primitives demo", 10, 10, 20, BLACK);
+        EndDrawing();
+    }
+
+    CloseWindow();
+    return 0;
+}</code></pre>
+
+<h2>Performance tip</h2>
+<p>Each <code>DrawCube</code> / <code>DrawSphere</code> call is a separate draw call. For a few dozen objects this is fine. For hundreds or thousands, you'll want to look into mesh batching or instanced rendering (covered in the next-steps page).</p>
+
+<div class="tip"><strong>Prototyping workflow:</strong> Build your entire game with colored cubes and spheres first. Once the gameplay is fun, replace the primitives with real 3D models. This is how most professional games are prototyped.</div>
+
+<h2>Try it</h2>
+<ul>
+<li>Build a small city block with cubes as buildings of varying heights.</li>
+<li>Create a solar system with spheres orbiting a central sphere (use <code>sinf</code>/<code>cosf</code> with <code>GetTime()</code> for orbits).</li>
+<li>Make a chessboard pattern using alternating colored planes or thin cubes.</li>
+</ul>
+
+<div class="pager"><a class="prev" href="03-camera.html">&larr; Cameras</a><a class="next" href="05-models.html">Loading 3D Models &rarr;</a></div>
+  </main>
+</div>
+<script src="assets/highlight.js"></script>
+</body>
+</html>

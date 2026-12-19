@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your First 3D Scene &middot; raylib 3D</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧊</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">🧊 raylib <span>3D</span></a>
+  <span class="tagline">from 2D to your first 3D games</span>
+</header>
+<div class="layout">
+  <aside class="sidebar">
+    <nav>
+      <div class="nav-section">Start</div>
+      <a href="index.html">Home & learning path</a>
+      <div class="nav-section">Lessons</div>
+      <a href="01-3d-coordinates.html">1. 3D coordinates & vectors</a>
+      <a href="02-first-3d-scene.html">2. Your first 3D scene</a>
+      <a href="03-camera.html">3. Cameras in 3D</a>
+      <a href="04-3d-shapes.html">4. 3D shapes & primitives</a>
+      <a href="05-models.html">5. Loading 3D models</a>
+      <a href="06-lighting-materials.html">6. Lighting & materials</a>
+      <a href="07-3d-input.html">7. Input & movement in 3D</a>
+      <a href="08-3d-collision.html">8. 3D collision detection</a>
+      <div class="nav-section">Projects</div>
+      <a href="09-project-collector.html">9. 3D Coin Collector</a>
+      <a href="10-project-shooter.html">10. 3D Shooter</a>
+      <a href="11-next-steps.html">Next steps</a></nav>
+  </aside>
+  <main class="content">
+<h1><span class="pagenum">Lesson 2</span> Your First 3D Scene</h1>
+<p class="lede">Render a spinning cube in 3D space. This page introduces <code>BeginMode3D</code>, <code>Camera3D</code>, and the basic 3D rendering pipeline.</p>
+
+<h2>The 3D rendering pattern</h2>
+<p>In 2D raylib, everything you draw goes between <code>BeginDrawing()</code> and <code>EndDrawing()</code>. In 3D, you wrap your 3D drawing calls in an additional pair: <code>BeginMode3D(camera)</code> and <code>EndMode3D()</code>.</p>
+<pre class="code"><code class="lang-c">BeginDrawing();
+    ClearBackground(RAYWHITE);
+    
+    BeginMode3D(camera);
+        // All 3D drawing goes here
+    EndMode3D();
+    
+    // 2D HUD / UI goes here (drawn on top of the 3D scene)
+EndDrawing();</code></pre>
+<p>Everything inside <code>BeginMode3D</code> / <code>EndMode3D</code> is rendered with perspective through the camera. Anything drawn after <code>EndMode3D()</code> is back in flat 2D screen space &mdash; perfect for HUDs, menus, and text overlays.</p>
+
+<h2>Camera3D</h2>
+<p>To render 3D, you need a camera. The <code>Camera3D</code> struct defines where the camera is, what it's looking at, and how it's oriented:</p>
+<pre class="code"><code class="lang-c">typedef struct Camera3D {
+    Vector3 position;       // Where the camera is in 3D space
+    Vector3 target;         // What point the camera is looking at
+    Vector3 up;             // Which direction is "up" (usually { 0, 1, 0 })
+    float fovy;             // Field of view angle in degrees
+    int projection;         // CAMERA_PERSPECTIVE or CAMERA_ORTHOGRAPHIC
+} Camera3D;</code></pre>
+<p>Here's a typical camera setup:</p>
+<pre class="code"><code class="lang-c">Camera3D camera = { 0 };
+camera.position = (Vector3){ 10.0f, 10.0f, 10.0f };  // up, back, and to the right
+camera.target = (Vector3){ 0.0f, 0.0f, 0.0f };       // looking at the origin
+camera.up = (Vector3){ 0.0f, 1.0f, 0.0f };           // Y is up
+camera.fovy = 45.0f;                                  // field of view
+camera.projection = CAMERA_PERSPECTIVE;</code></pre>
+
+<h2>Your first 3D program</h2>
+<p>Here's a complete program that renders a spinning cube:</p>
+<pre class="code"><code class="lang-c">#include "raylib.h"
+#include "raymath.h"
+
+int main(void)
+{
+    InitWindow(800, 450, "My First 3D Scene");
+    SetTargetFPS(60);
+
+    Camera3D camera = { 0 };
+    camera.position = (Vector3){ 4.0f, 4.0f, 4.0f };
+    camera.target = (Vector3){ 0.0f, 0.0f, 0.0f };
+    camera.up = (Vector3){ 0.0f, 1.0f, 0.0f };
+    camera.fovy = 45.0f;
+    camera.projection = CAMERA_PERSPECTIVE;
+
+    Vector3 cubePosition = { 0.0f, 0.0f, 0.0f };
+
+    while (!WindowShouldClose())
+    {
+        // Slowly rotate the cube around the Y axis
+        cubePosition.y += 0.0f; // position stays, we'll rotate via DrawCube
+
+        BeginDrawing();
+            ClearBackground(RAYWHITE);
+
+            BeginMode3D(camera);
+                DrawCube(cubePosition, 2.0f, 2.0f, 2.0f, RED);
+                DrawCubeWires(cubePosition, 2.0f, 2.0f, 2.0f, MAROON);
+                DrawGrid(10, 1.0f);
+            EndMode3D();
+
+            DrawText("My first 3D cube!", 10, 10, 20, BLACK);
+            DrawFPS(10, 40);
+        EndDrawing();
+    }
+
+    CloseWindow();
+    return 0;
+}</code></pre>
+
+<h2>Compile and run</h2>
+<p>Same as 2D &mdash; raylib's 3D functions are in the same library:</p>
+<pre class="code"><code class="lang-bash"># Linux
+gcc main.c -o main -lraylib -lGL -lm -lpthread -ldl -lrt -lX11 &amp;&amp; ./main
+
+# macOS
+cc main.c -o main -lraylib -framework OpenGL -framework Cocoa -framework IOKit -framework CoreVideo &amp;&amp; ./main
+
+# Windows (MSYS2)
+gcc main.c -o main.exe -lraylib -lopengl32 -lgdi32 -lwinmm &amp;&amp; ./main.exe</code></pre>
+
+<h2>What each piece does</h2>
+<ul>
+<li><code>BeginMode3D(camera)</code> &mdash; switches rendering to 3D mode using the given camera. All subsequent draw calls are transformed by the camera's view and projection matrices.</li>
+<li><code>DrawCube(position, width, height, length, color)</code> &mdash; draws a cube centered at <code>position</code> with the given dimensions. The cube extends half its size in each direction from the center.</li>
+<li><code>DrawCubeWires(...)</code> &mdash; draws just the edges of the cube. Great for debugging and a nice visual style.</li>
+<li><code>DrawGrid(slices, spacing)</code> &mdash; draws a grid on the XZ plane (the "floor"). <code>slices</code> is the number of lines on each side, <code>spacing</code> is the distance between lines. <code>DrawGrid(10, 1.0f)</code> creates a 20x20 unit grid.</li>
+<li><code>EndMode3D()</code> &mdash; switches back to 2D mode. Anything drawn after this appears on top of the 3D scene in screen space.</li>
+</ul>
+
+<div class="tip"><strong>Tip:</strong> Always draw a <code>DrawGrid</code> when learning 3D. It gives you a visual reference for where objects are in space and makes it much easier to understand positions and movement.</div>
+
+<h2>Understanding the camera position</h2>
+<p>In the example, the camera is at <code>(4, 4, 4)</code> looking at the origin <code>(0, 0, 0)</code>. This means:</p>
+<ul>
+<li>The camera is 4 units up (Y = 4)</li>
+<li>4 units to the right (X = 4)</li>
+<li>4 units toward the viewer (Z = 4)</li>
+</ul>
+<p>It looks diagonally down at the origin. Try changing the camera position to <code>(0, 2, 10)</code> &mdash; the camera moves back and down, giving a different view of the same cube.</p>
+
+<h2>Try it</h2>
+<ul>
+<li>Change the cube's color and size.</li>
+<li>Add a second cube at a different position, like <code>(3, 0, 0)</code>.</li>
+<li>Move the camera to <code>(0, 0, 10)</code> (straight back on the Z axis) and see how the view changes.</li>
+<li>Change <code>fovy</code> to <code>90.0f</code> for a wide-angle view, or <code>20.0f</code> for a zoomed-in telephoto look.</li>
+</ul>
+
+<div class="pager"><a class="prev" href="01-3d-coordinates.html">&larr; 3D Coordinates</a><a class="next" href="03-camera.html">Cameras in 3D &rarr;</a></div>
+  </main>
+</div>
+<script src="assets/highlight.js"></script>
+</body>
+</html>

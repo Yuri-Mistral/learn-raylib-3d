@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Coordinates & Vectors &middot; raylib 3D</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧊</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">🧊 raylib <span>3D</span></a>
+  <span class="tagline">from 2D to your first 3D games</span>
+</header>
+<div class="layout">
+  <aside class="sidebar">
+    <nav>
+      <div class="nav-section">Start</div>
+      <a href="index.html">Home & learning path</a>
+      <div class="nav-section">Lessons</div>
+      <a href="01-3d-coordinates.html">1. 3D coordinates & vectors</a>
+      <a href="02-first-3d-scene.html">2. Your first 3D scene</a>
+      <a href="03-camera.html">3. Cameras in 3D</a>
+      <a href="04-3d-shapes.html">4. 3D shapes & primitives</a>
+      <a href="05-models.html">5. Loading 3D models</a>
+      <a href="06-lighting-materials.html">6. Lighting & materials</a>
+      <a href="07-3d-input.html">7. Input & movement in 3D</a>
+      <a href="08-3d-collision.html">8. 3D collision detection</a>
+      <div class="nav-section">Projects</div>
+      <a href="09-project-collector.html">9. 3D Coin Collector</a>
+      <a href="10-project-shooter.html">10. 3D Shooter</a>
+      <a href="11-next-steps.html">Next steps</a></nav>
+  </aside>
+  <main class="content">
+<h1><span class="pagenum">Lesson 1</span> 3D Coordinates &amp; Vectors</h1>
+<p class="lede">Before drawing anything in 3D, you need to think in three dimensions. This page covers the coordinate system, <code>Vector3</code>, and the math you'll use every day.</p>
+
+<h2>From 2D to 3D</h2>
+<p>In 2D raylib, you work with <code>Vector2</code> &mdash; an <code>x</code> (horizontal) and <code>y</code> (vertical) coordinate. The screen is your world: <code>x</code> goes right, <code>y</code> goes down.</p>
+<p>In 3D, you add a third axis: <strong>z</strong>. raylib uses a <strong>right-handed coordinate system</strong>:</p>
+<ul>
+<li><strong>+X</strong> points right</li>
+<li><strong>+Y</strong> points up</li>
+<li><strong>+Z</strong> points <em>toward the viewer</em> (out of the screen)</li>
+</ul>
+<p>This means the camera by default looks down the <strong>-Z</strong> axis. Objects with a larger Z value are closer to you; objects with a smaller (more negative) Z are farther away.</p>
+
+<div class="tip"><strong>Right-hand rule:</strong> Point your right hand's thumb along +X, index finger along +Y, and your middle finger points along +Z. This is the convention raylib (and OpenGL) uses.</div>
+
+<h2>Vector3</h2>
+<p>Every position, direction, and velocity in 3D is a <code>Vector3</code>:</p>
+<pre class="code"><code class="lang-c">typedef struct Vector3 {
+    float x;
+    float y;
+    float z;
+} Vector3;</code></pre>
+<p>You'll use it for object positions, camera positions, movement directions, and more:</p>
+<pre class="code"><code class="lang-c">Vector3 playerPos = { 0.0f, 1.0f, 0.0f };   // 1 unit above the origin
+Vector3 forward   = { 0.0f, 0.0f, -1.0f };   // facing into the screen
+Vector3 right     = { 1.0f, 0.0f, 0.0f };    // facing right
+Vector3 up        = { 0.0f, 1.0f, 0.0f };    // facing up</code></pre>
+
+<h2>Vector3 math you'll actually use</h2>
+<p>raylib ships with a full set of <code>Vector3</code> helper functions (from the <code>raymath</code> header). Here are the ones you'll reach for constantly:</p>
+
+<h3>Adding and subtracting</h3>
+<pre class="code"><code class="lang-c">Vector3 a = { 1.0f, 2.0f, 3.0f };
+Vector3 b = { 4.0f, 5.0f, 6.0f };
+
+Vector3 sum = Vector3Add(a, b);       // { 5, 7, 9 }
+Vector3 diff = Vector3Subtract(b, a); // { 3, 3, 3 } — direction from a to b</code></pre>
+<p>Subtracting two positions gives you the <strong>direction vector</strong> from one to the other. This is how you know which way to move or look.</p>
+
+<h3>Scaling (moving faster or slower)</h3>
+<pre class="code"><code class="lang-c">Vector3 velocity = { 1.0f, 0.0f, 0.0f };  // moving right at 1 unit/frame
+Vector3 faster = Vector3Scale(velocity, 5.0f);  // now 5 units/frame
+Vector3 stop   = Vector3Scale(velocity, 0.0f);  // stopped</code></pre>
+<p>Multiply a direction by a scalar to control speed. This is how delta-time movement works: <code>position = Vector3Add(position, Vector3Scale(direction, speed * dt));</code></p>
+
+<h3>Length (magnitude)</h3>
+<pre class="code"><code class="lang-c">Vector3 v = { 3.0f, 4.0f, 0.0f };
+float len = Vector3Length(v);  // 5.0 — the distance from origin</code></pre>
+<p>Useful for checking how far something has traveled or how fast it's moving.</p>
+
+<h3>Normalizing (unit length)</h3>
+<pre class="code"><code class="lang-c">Vector3 v = { 10.0f, 0.0f, 0.0f };
+Vector3 n = Vector3Normalize(v);  // { 1, 0, 0 } — same direction, length 1</code></pre>
+<p>A normalized vector has length 1. Use it when you only care about <em>direction</em>, not magnitude &mdash; for example, a camera's forward vector.</p>
+
+<h3>Distance between two points</h3>
+<pre class="code"><code class="lang-c">Vector3 player = { 0.0f, 0.0f, 0.0f };
+Vector3 coin   = { 3.0f, 0.0f, 4.0f };
+float dist = Vector3Distance(player, coin);  // 5.0</code></pre>
+<p>Perfect for proximity checks: <code>if (Vector3Distance(player, coin) &lt; 1.0f) { /* picked up! */ }</code></p>
+
+<h3>Dot product (are two vectors pointing the same way?)</h3>
+<pre class="code"><code class="lang-c">Vector3 forwardA = { 0.0f, 0.0f, -1.0f };
+Vector3 forwardB = { 0.0f, 0.0f, -1.0f };
+float dot = Vector3DotProduct(forwardA, forwardB);  // 1.0 — identical direction
+
+Vector3 backward = { 0.0f, 0.0f, 1.0f };
+dot = Vector3DotProduct(forwardA, backward);         // -1.0 — opposite</code></pre>
+<p>The dot product tells you the angle between two vectors: <code>1.0</code> means same direction, <code>0.0</code> means perpendicular, <code>-1.0</code> means opposite. Useful for checking if the player is looking at something.</p>
+
+<h3>Cross product (finding a perpendicular vector)</h3>
+<pre class="code"><code class="lang-c">Vector3 forward = { 0.0f, 0.0f, -1.0f };
+Vector3 up      = { 0.0f, 1.0f, 0.0f };
+Vector3 right   = Vector3CrossProduct(forward, up);  // { 1, 0, 0 }</code></pre>
+<p>Given two vectors, the cross product gives a third vector perpendicular to both. Essential for camera math: if you know forward and up, cross product gives you right (and vice versa).</p>
+
+<h2>Putting it together: moving a position</h2>
+<p>Here's the pattern you'll use in every 3D game &mdash; moving an object in a direction at a certain speed, frame-rate independent:</p>
+<pre class="code"><code class="lang-c">Vector3 position = { 0.0f, 0.0f, 0.0f };
+Vector3 direction = { 1.0f, 0.0f, 0.0f };  // moving right
+float speed = 5.0f;                         // units per second
+
+// Inside the game loop:
+float dt = GetFrameTime();
+position = Vector3Add(position, Vector3Scale(direction, speed * dt));</code></pre>
+
+<div class="warn"><strong>Common mistake:</strong> Forgetting to multiply by <code>dt</code> (delta time). Without it, movement speed depends on FPS &mdash; the game runs faster on faster machines. Always use <code>speed * GetFrameTime()</code>.</div>
+
+<h2>Try it</h2>
+<p>Create a small program that prints Vector3 math results to the console. Compute the distance between two points, normalize a vector, and verify the cross product of forward and up gives right.</p>
+
+<div class="pager"><a class="prev" href="index.html">&larr; Home</a><a class="next" href="02-first-3d-scene.html">Your First 3D Scene &rarr;</a></div>
+  </main>
+</div>
+<script src="assets/highlight.js"></script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cameras in 3D &middot; raylib 3D</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧊</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">🧊 raylib <span>3D</span></a>
+  <span class="tagline">from 2D to your first 3D games</span>
+</header>
+<div class="layout">
+  <aside class="sidebar">
+    <nav>
+      <div class="nav-section">Start</div>
+      <a href="index.html">Home & learning path</a>
+      <div class="nav-section">Lessons</div>
+      <a href="01-3d-coordinates.html">1. 3D coordinates & vectors</a>
+      <a href="02-first-3d-scene.html">2. Your first 3D scene</a>
+      <a href="03-camera.html">3. Cameras in 3D</a>
+      <a href="04-3d-shapes.html">4. 3D shapes & primitives</a>
+      <a href="05-models.html">5. Loading 3D models</a>
+      <a href="06-lighting-materials.html">6. Lighting & materials</a>
+      <a href="07-3d-input.html">7. Input & movement in 3D</a>
+      <a href="08-3d-collision.html">8. 3D collision detection</a>
+      <div class="nav-section">Projects</div>
+      <a href="09-project-collector.html">9. 3D Coin Collector</a>
+      <a href="10-project-shooter.html">10. 3D Shooter</a>
+      <a href="11-next-steps.html">Next steps</a></nav>
+  </aside>
+  <main class="content">
+<h1><span class="pagenum">Lesson 3</span> Cameras in 3D</h1>
+<p class="lede">The camera is your window into the 3D world. Learn the different camera modes, how to position them, and how to build first-person and third-person cameras.</p>
+
+<h2>Camera3D anatomy</h2>
+<p>Recall the <code>Camera3D</code> struct from the last lesson:</p>
+<pre class="code"><code class="lang-c">typedef struct Camera3D {
+    Vector3 position;       // Where the camera is
+    Vector3 target;         // What it's looking at
+    Vector3 up;             // Which way is up (usually { 0, 1, 0 })
+    float fovy;             // Field of view in degrees
+    int projection;         // CAMERA_PERSPECTIVE or CAMERA_ORTHOGRAPHIC
+} Camera3D;</code></pre>
+<p>The camera looks from <code>position</code> toward <code>target</code>. The <code>up</code> vector defines which direction appears "up" on screen &mdash; almost always <code>{ 0, 1, 0 }</code> unless you're doing something unusual like a flight sim with roll.</p>
+
+<h2>Projection types</h2>
+<h3>CAMERA_PERSPECTIVE</h3>
+<p>Objects farther away appear smaller. This is how human vision works and what you want for almost all 3D games. The <code>fovy</code> field controls the field of view:</p>
+<ul>
+<li><code>fovy = 45.0f</code> &mdash; natural, slightly narrow view</li>
+<li><code>fovy = 60.0f</code> &mdash; common for FPS games</li>
+<li><code>fovy = 90.0f</code> &mdash; wide-angle, good for fast-paced games</li>
+</ul>
+
+<h3>CAMERA_ORTHOGRAPHIC</h3>
+<p>Objects stay the same size regardless of distance. Useful for isometric games, level editors, or technical visualizations. With orthographic projection, <code>fovy</code> controls the zoom level (smaller = more zoomed in).</p>
+
+<h2>Camera modes with UpdateCamera</h2>
+<p>raylib provides <code>UpdateCamera(&amp;camera, mode)</code> which gives you pre-built camera behaviors:</p>
+<pre class="code"><code class="lang-c">// Inside the game loop:
+UpdateCamera(&amp;camera, CAMERA_FIRST_PERSON);</code></pre>
+<p>The available modes:</p>
+<table class="path">
+<tr><th>Mode</th><th>Controls</th><th>Best for</th></tr>
+<tr><td><code>CAMERA_FIRST_PERSON</code></td><td>WASD to move, mouse to look</td><td>FPS games</td></tr>
+<tr><td><code>CAMERA_THIRD_PERSON</code></td><td>WASD to move, mouse to orbit</td><td>Third-person action games</td></tr>
+<tr><td><code>CAMERA_ORBITAL</code></td><td>Mouse drag to orbit around target</td><td>Model viewers, inspection tools</td></tr>
+<tr><td><code>CAMERA_FREE</code></td><td>WASD + QE to move, mouse to look</td><td>Flying / noclip cameras, debugging</td></tr>
+</table>
+
+<div class="warn"><strong>Important:</strong> <code>UpdateCamera</code> uses its own internal state and input handling. For full control over your game's camera (which you'll want for a real game), you'll build a custom camera system &mdash; covered in Lesson 7.</div>
+
+<h2>First-person camera manually</h2>
+<p>Here's how a first-person camera works under the hood. The camera position <em>is</em> the player's eye position, and the target is a point in front of the camera:</p>
+<pre class="code"><code class="lang-c">Camera3D camera = { 0 };
+camera.position = (Vector3){ 0.0f, 1.6f, 5.0f };  // eye height ~1.6m
+camera.target = (Vector3){ 0.0f, 1.6f, 0.0f };     // looking forward (-Z)
+camera.up = (Vector3){ 0.0f, 1.0f, 0.0f };
+camera.fovy = 60.0f;
+camera.projection = CAMERA_PERSPECTIVE;
+
+// To look around, you rotate the offset between position and target.
+// To move, you change both position and target by the same amount.</code></pre>
+<p>The key insight: in a first-person camera, <code>position</code> and <code>target</code> move together. The vector from <code>position</code> to <code>target</code> is the <strong>forward direction</strong>.</p>
+
+<h2>Third-person camera manually</h2>
+<p>In third-person, the camera orbits around a target (the player). The camera position is offset from the player:</p>
+<pre class="code"><code class="lang-c">Vector3 playerPos = { 0.0f, 1.0f, 0.0f };
+float cameraDistance = 5.0f;
+float cameraAngle = 0.0f;  // radians, rotates around the player
+
+// Each frame:
+camera.target = playerPos;
+camera.position = (Vector3){
+    playerPos.x + sinf(cameraAngle) * cameraDistance,
+    playerPos.y + 2.0f,  // slightly above
+    playerPos.z + cosf(cameraAngle) * cameraDistance
+};</code></pre>
+
+<h2>Smooth camera movement</h2>
+<p>Real games rarely snap the camera instantly. Use linear interpolation (<code>Vector3Lerp</code>) to smooth camera movement:</p>
+<pre class="code"><code class="lang-c">Vector3 desiredPosition = { /* where camera should be */ };
+float smoothSpeed = 5.0f;
+
+// Each frame:
+float t = 1.0f - expf(-smoothSpeed * GetFrameTime());
+camera.position = Vector3Lerp(camera.position, desiredPosition, t);</code></pre>
+<p>The <code>1 - exp(-speed * dt)</code> formula gives frame-rate independent smoothing. Higher <code>smoothSpeed</code> = snappier camera, lower = more floaty.</p>
+
+<h2>Camera shake</h2>
+<p>A simple camera shake adds impact to explosions, hits, or landings:</p>
+<pre class="code"><code class="lang-c">float shakeIntensity = 0.0f;
+
+// When something impactful happens:
+shakeIntensity = 0.5f;
+
+// Each frame:
+if (shakeIntensity &gt; 0.0f) {
+    Vector3 shakeOffset = {
+        GetRandomValue(-100, 100) / 100.0f * shakeIntensity,
+        GetRandomValue(-100, 100) / 100.0f * shakeIntensity,
+        GetRandomValue(-100, 100) / 100.0f * shakeIntensity
+    };
+    camera.position = Vector3Add(camera.position, shakeOffset);
+    shakeIntensity = fmaxf(0.0f, shakeIntensity - GetFrameTime() * 2.0f);
+}</code></pre>
+
+<h2>Try it</h2>
+<ul>
+<li>Create a scene with several cubes at different positions and use <code>UpdateCamera(&amp;camera, CAMERA_ORBITAL)</code> to fly around and inspect them.</li>
+<li>Switch to <code>CAMERA_FIRST_PERSON</code> and walk between the cubes.</li>
+<li>Build a manual third-person camera that follows a cube you move with arrow keys.</li>
+<li>Add camera shake when you press the spacebar.</li>
+</ul>
+
+<div class="pager"><a class="prev" href="02-first-3d-scene.html">&larr; First 3D Scene</a><a class="next" href="04-3d-shapes.html">3D Shapes &amp; Primitives &rarr;</a></div>
+  </main>
+</div>
+<script src="assets/highlight.js"></script>
+</body>
+</html>
