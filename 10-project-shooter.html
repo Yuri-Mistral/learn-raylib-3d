@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project: 3D Shooter &middot; raylib 3D</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧊</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">🧊 raylib <span>3D</span></a>
+  <span class="tagline">from 2D to your first 3D games</span>
+</header>
+<div class="layout">
+  <aside class="sidebar">
+    <nav>
+      <div class="nav-section">Start</div>
+      <a href="index.html">Home & learning path</a>
+      <div class="nav-section">Lessons</div>
+      <a href="01-3d-coordinates.html">1. 3D coordinates & vectors</a>
+      <a href="02-first-3d-scene.html">2. Your first 3D scene</a>
+      <a href="03-camera.html">3. Cameras in 3D</a>
+      <a href="04-3d-shapes.html">4. 3D shapes & primitives</a>
+      <a href="05-models.html">5. Loading 3D models</a>
+      <a href="06-lighting-materials.html">6. Lighting & materials</a>
+      <a href="07-3d-input.html">7. Input & movement in 3D</a>
+      <a href="08-3d-collision.html">8. 3D collision detection</a>
+      <div class="nav-section">Projects</div>
+      <a href="09-project-collector.html">9. 3D Coin Collector</a>
+      <a href="10-project-shooter.html">10. 3D Shooter</a>
+      <a href="11-next-steps.html">Next steps</a></nav>
+  </aside>
+  <main class="content">
+<h1><span class="pagenum">Project 2</span> 3D Shooter <span class="badge hard">Hard</span></h1>
+<p class="lede">Build a wave-based FPS: enemies spawn and approach, you shoot them with raycast hit detection before they reach you.</p>
+
+<h2>What you'll practice</h2>
+<ul>
+<li>Raycasting for hit detection (<code>GetRayCollisionSphere</code>)</li>
+<li>Enemy AI: moving toward the player</li>
+<li>Object pools for bullets and enemies</li>
+<li>Wave spawning and difficulty progression</li>
+<li>Health, damage, and game over flow</li>
+<li>Muzzle flash and hit feedback</li>
+</ul>
+
+<h2>The game</h2>
+<p>You're in a closed arena. Waves of red enemy cubes spawn at the edges and shuffle toward you. Click to shoot &mdash; a raycast from your camera hits the closest enemy in your crosshair. Each enemy takes one hit to kill. If an enemy reaches you, you lose health. Survive as many waves as possible.</p>
+
+<h2>Build it step by step</h2>
+<ol>
+<li>Start with the FPS controller from Lesson 7 (mouse look, WASD, no jumping needed).</li>
+<li>Build a simple arena: ground plane, grid, and 4 walls.</li>
+<li>Define an enemy struct: <code>position</code>, <code>alive</code>, <code>speed</code>. Create a fixed array of 20 enemies.</li>
+<li>Implement a spawn function: pick a random edge position, activate an enemy.</li>
+<li>Each frame, move alive enemies toward the camera position (normalize the direction vector, scale by speed * dt).</li>
+<li>On mouse click, cast a ray from the camera forward. Check <code>GetRayCollisionSphere</code> against each alive enemy. Kill the closest hit.</li>
+<li>If an enemy gets within 1.5 units of the player, damage the player and despawn the enemy.</li>
+<li>Wave system: when all enemies are dead, increment wave number, spawn more enemies with slightly higher speed.</li>
+<li>Add HUD: health bar, wave number, score, crosshair. Game over at 0 health, ENTER to restart.</li>
+</ol>
+
+<details class="hint"><summary>&#9654; Stuck? Show a hint</summary>
+<p>For enemy movement: <code>Vector3 dir = Vector3Subtract(camera.position, enemy.pos); dir.y = 0; dir = Vector3Normalize(dir); enemy.pos = Vector3Add(enemy.pos, Vector3Scale(dir, enemy.speed * dt));</code> — zeroing the Y component keeps enemies on the ground plane. For shooting, track the closest hit by comparing <code>hit.distance</code> across all enemies, not just the first hit found.</p>
+</details>
+
+<h2>Solution</h2>
+<p>The full working code is hidden &mdash; try the steps above first, then reveal it:</p>
+<details class="solution"><summary>&#9654; Show the full solution code</summary>
+<pre class="code"><code class="lang-c">#include "raylib.h"
+#include "raymath.h"
+
+#define MAX_ENEMIES 20
+
+typedef struct {
+    Vector3 pos;
+    bool alive;
+    float speed;
+} Enemy;
+
+int main(void)
+{
+    InitWindow(800, 450, "3D Shooter");
+    SetTargetFPS(60);
+    DisableCursor();
+
+    Camera3D camera = { 0 };
+    camera.position = (Vector3){ 0.0f, 1.6f, 0.0f };
+    camera.target = (Vector3){ 0.0f, 1.6f, -1.0f };
+    camera.up = (Vector3){ 0.0f, 1.0f, 0.0f };
+    camera.fovy = 60.0f;
+    camera.projection = CAMERA_PERSPECTIVE;
+
+    float yaw = PI, pitch = 0.0f;
+
+    Enemy enemies[MAX_ENEMIES] = { 0 };
+    int wave = 0;
+    int score = 0;
+    int health = 100;
+    bool gameOver = false;
+    float muzzleFlash = 0.0f;
+    float spawnTimer = 0.0f;
+    int enemiesToSpawn = 0;
+
+    while (!WindowShouldClose())
+    {
+        float dt = GetFrameTime();
+
+        if (!gameOver) {
+            // --- Mouse look ---
+            Vector2 md = GetMouseDelta();
+            yaw -= md.x * 0.003f;
+            pitch -= md.y * 0.003f;
+            pitch = Clamp(pitch, -PI/2.0f + 0.01f, PI/2.0f - 0.01f);
+
+            Vector3 forward = { cosf(pitch)*sinf(yaw), sinf(pitch), cosf(pitch)*cosf(yaw) };
+            camera.target = Vector3Add(camera.position, forward);
+
+            // --- WASD movement ---
+            Vector3 fFlat = { sinf(yaw), 0, cosf(yaw) };
+            Vector3 rFlat = { cosf(yaw), 0, -sinf(yaw) };
+            Vector3 move = { 0, 0, 0 };
+            if (IsKeyDown(KEY_W)) move = Vector3Add(move, fFlat);
+            if (IsKeyDown(KEY_S)) move = Vector3Subtract(move, fFlat);
+            if (IsKeyDown(KEY_D)) move = Vector3Add(move, rFlat);
+            if (IsKeyDown(KEY_A)) move = Vector3Subtract(move, rFlat);
+            if (Vector3Length(move) &gt; 0) {
+                move = Vector3Normalize(move);
+                camera.position = Vector3Add(camera.position, Vector3Scale(move, 5.0f * dt));
+            }
+            camera.position.x = Clamp(camera.position.x, -9.0f, 9.0f);
+            camera.position.z = Clamp(camera.position.z, -9.0f, 9.0f);
+
+            // --- Wave spawning ---
+            int aliveCount = 0;
+            for (int i = 0; i &lt; MAX_ENEMIES; i++) if (enemies[i].alive) aliveCount++;
+
+            if (aliveCount == 0 &amp;&amp; enemiesToSpawn == 0) {
+                wave++;
+                enemiesToSpawn = 3 + wave * 2;
+                spawnTimer = 1.0f;
+            }
+
+            if (enemiesToSpawn &gt; 0) {
+                spawnTimer -= dt;
+                if (spawnTimer &lt;= 0.0f) {
+                    for (int i = 0; i &lt; MAX_ENEMIES; i++) {
+                        if (!enemies[i].alive) {
+                            int edge = GetRandomValue(0, 3);
+                            Vector3 spawnPos = { 0, 0.5f, 0 };
+                            switch (edge) {
+                                case 0: spawnPos = (Vector3){ GetRandomValue(-9, 9), 0.5f, -9 }; break;
+                                case 1: spawnPos = (Vector3){ GetRandomValue(-9, 9), 0.5f, 9 }; break;
+                                case 2: spawnPos = (Vector3){ -9, 0.5f, GetRandomValue(-9, 9) }; break;
+                                case 3: spawnPos = (Vector3){ 9, 0.5f, GetRandomValue(-9, 9) }; break;
+                            }
+                            enemies[i].pos = spawnPos;
+                            enemies[i].alive = true;
+                            enemies[i].speed = 1.5f + wave * 0.3f;
+                            enemiesToSpawn--;
+                            spawnTimer = 0.5f;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // --- Enemy movement ---
+            for (int i = 0; i &lt; MAX_ENEMIES; i++) {
+                if (!enemies[i].alive) continue;
+
+                Vector3 dir = Vector3Subtract(camera.position, enemies[i].pos);
+                dir.y = 0;
+                float dist = Vector3Length(dir);
+
+                if (dist &lt; 1.5f) {
+                    // Enemy reached the player
+                    enemies[i].alive = false;
+                    health -= 10;
+                    if (health &lt;= 0) { health = 0; gameOver = true; EnableCursor(); }
+                } else {
+                    dir = Vector3Normalize(dir);
+                    enemies[i].pos = Vector3Add(enemies[i].pos,
+                        Vector3Scale(dir, enemies[i].speed * dt));
+                }
+            }
+
+            // --- Shooting ---
+            if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+                muzzleFlash = 0.08f;
+                Vector3 shootDir = Vector3Normalize(Vector3Subtract(camera.target, camera.position));
+                Ray ray = { camera.position, shootDir };
+
+                float closestDist = 1e9f;
+                int closestIdx = -1;
+
+                for (int i = 0; i &lt; MAX_ENEMIES; i++) {
+                    if (!enemies[i].alive) continue;
+                    RayCollision hit = GetRayCollisionSphere(ray, enemies[i].pos, 0.6f);
+                    if (hit.hit &amp;&amp; hit.distance &lt; closestDist) {
+                        closestDist = hit.distance;
+                        closestIdx = i;
+                    }
+                }
+
+                if (closestIdx &gt;= 0) {
+                    enemies[closestIdx].alive = false;
+                    score += 100;
+                }
+            }
+
+            if (muzzleFlash &gt; 0) muzzleFlash -= dt;
+        }
+
+        // --- Restart ---
+        if (gameOver &amp;&amp; IsKeyPressed(KEY_ENTER)) {
+            gameOver = false;
+            health = 100; score = 0; wave = 0;
+            enemiesToSpawn = 0;
+            camera.position = (Vector3){ 0, 1.6f, 0 };
+            for (int i = 0; i &lt; MAX_ENEMIES; i++) enemies[i].alive = false;
+            DisableCursor();
+        }
+
+        // --- Draw ---
+        BeginDrawing();
+            ClearBackground((Color){ 30, 30, 40, 255 });
+
+            BeginMode3D(camera);
+                DrawPlane((Vector3){ 0, 0, 0 }, 20.0f, 20.0f, DARKGRAY);
+                DrawGrid(20, 1.0f);
+
+                // Walls
+                DrawCube((Vector3){ 0, 1.5f, -10 }, 20, 3, 0.5f, GRAY);
+                DrawCube((Vector3){ 0, 1.5f, 10 }, 20, 3, 0.5f, GRAY);
+                DrawCube((Vector3){ -10, 1.5f, 0 }, 0.5f, 3, 20, GRAY);
+                DrawCube((Vector3){ 10, 1.5f, 0 }, 0.5f, 3, 20, GRAY);
+
+                // Enemies
+                for (int i = 0; i &lt; MAX_ENEMIES; i++) {
+                    if (enemies[i].alive) {
+                        DrawCube(enemies[i].pos, 1.0f, 1.0f, 1.0f, RED);
+                        DrawCubeWires(enemies[i].pos, 1.0f, 1.0f, 1.0f, MAROON);
+                    }
+                }
+            EndMode3D();
+
+            // Muzzle flash
+            if (muzzleFlash &gt; 0) {
+                DrawCircle(400, 225, 30, Fade(YELLOW, muzzleFlash / 0.08f * 0.5f));
+            }
+
+            // Crosshair
+            DrawCircleLines(400, 225, 8, WHITE);
+            DrawCircle(400, 225, 2, WHITE);
+
+            // HUD
+            DrawText(TextFormat("Wave: %d", wave), 10, 10, 24, WHITE);
+            DrawText(TextFormat("Score: %d", score), 10, 40, 24, WHITE);
+            DrawText("Health:", 10, 70, 24, WHITE);
+            DrawRectangle(90, 74, 200, 16, DARKGRAY);
+            DrawRectangle(90, 74, 200 * health / 100, 16,
+                health &gt; 50 ? GREEN : (health &gt; 25 ? ORANGE : RED));
+
+            if (gameOver) {
+                DrawRectangle(0, 160, 800, 130, Fade(BLACK, 0.8f));
+                DrawText("GAME OVER", 290, 180, 50, RED);
+                DrawText(TextFormat("Wave reached: %d  Score: %d", wave, score), 230, 240, 22, WHITE);
+                DrawText("Press ENTER to retry", 300, 300, 20, GRAY);
+            }
+        EndDrawing();
+    }
+
+    CloseWindow();
+    return 0;
+}</code></pre></details>
+
+<h2>Compile &amp; run</h2>
+<pre class="code"><code class="lang-bash"># Linux
+gcc shooter.c -o game -lraylib -lGL -lm -lpthread -ldl -lrt -lX11 &amp;&amp; ./game
+# macOS
+cc shooter.c -o game -lraylib -framework OpenGL -framework Cocoa -framework IOKit -framework CoreVideo &amp;&amp; ./game
+# Windows (MSYS2)
+gcc shooter.c -o game.exe -lraylib -lopengl32 -lgdi32 -lwinmm &amp;&amp; ./game.exe</code></pre>
+
+<h2>Stretch goals</h2>
+<ul>
+<li>Add sound effects: gunshot on click, hit sound on kill, damage sound when hit.</li>
+<li>Give enemies different types: fast weak ones, slow tanky ones that take 3 hits.</li>
+<li>Add a weapon with limited ammo and a reload key (R).</li>
+<li>Implement enemy spawn animations (scale up from 0).</li>
+<li>Add a hit marker (brief X on the crosshair) when you hit an enemy.</li>
+<li>Add health pickups that spawn randomly in the arena.</li>
+<li>Make enemies avoid each other (simple separation steering).</li>
+<li>Add a second weapon: a shotgun that fires 5 rays in a spread pattern.</li>
+</ul>
+
+<div class="pager"><a class="prev" href="09-project-collector.html">&larr; 3D Coin Collector</a><a class="next" href="11-next-steps.html">Next Steps &rarr;</a></div>
+  </main>
+</div>
+<script src="assets/highlight.js"></script>
+</body>
+</html>

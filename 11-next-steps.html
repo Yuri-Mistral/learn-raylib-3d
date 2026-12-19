@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Next Steps &middot; raylib 3D</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧊</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">🧊 raylib <span>3D</span></a>
+  <span class="tagline">from 2D to your first 3D games</span>
+</header>
+<div class="layout">
+  <aside class="sidebar">
+    <nav>
+      <div class="nav-section">Start</div>
+      <a href="index.html">Home & learning path</a>
+      <div class="nav-section">Lessons</div>
+      <a href="01-3d-coordinates.html">1. 3D coordinates & vectors</a>
+      <a href="02-first-3d-scene.html">2. Your first 3D scene</a>
+      <a href="03-camera.html">3. Cameras in 3D</a>
+      <a href="04-3d-shapes.html">4. 3D shapes & primitives</a>
+      <a href="05-models.html">5. Loading 3D models</a>
+      <a href="06-lighting-materials.html">6. Lighting & materials</a>
+      <a href="07-3d-input.html">7. Input & movement in 3D</a>
+      <a href="08-3d-collision.html">8. 3D collision detection</a>
+      <div class="nav-section">Projects</div>
+      <a href="09-project-collector.html">9. 3D Coin Collector</a>
+      <a href="10-project-shooter.html">10. 3D Shooter</a>
+      <a href="11-next-steps.html">Next steps</a></nav>
+  </aside>
+  <main class="content">
+<h1>Next Steps</h1>
+<p class="lede">You've built two complete 3D games. Here's where to go from here &mdash; topics to explore, tools to use, and project ideas to tackle next.</p>
+
+<h2>Deepen your raylib 3D knowledge</h2>
+<ul>
+<li><strong>Shaders:</strong> Write custom GLSL shaders for water, outlines, post-processing (blur, bloom, color grading). raylib makes shader loading straightforward with <code>LoadShader()</code>. Start with the <a href="https://github.com/raysan5/raylib/tree/master/examples/shaders">official shader examples</a>.</li>
+<li><strong>rlights:</strong> The community <a href="https://github.com/raysan5/raylib/blob/master/examples/shaders/rlights.h">rlights.h</a> header adds proper dynamic point/spot/directional lights. Essential for good-looking 3D scenes.</li>
+<li><strong>Skeletal animation:</strong> Load animated characters (.iqm or .gltf) and blend between animation states (idle &rarr; walk &rarr; run &rarr; jump).</li>
+<li><strong>Shadow mapping:</strong> Render the scene from the light's perspective to a texture, then project it back. The raylib examples include a shadow mapping demo.</li>
+<li><strong>Skyboxes and cubemaps:</strong> Surround your world with a 360&deg; background using <code>LoadTextureCubemap()</code> and <code>GenTextureCubemap()</code>.</li>
+<li><strong>Terrain:</strong> Generate heightmap-based terrain with <code>GenMeshHeightmap()</code> for outdoor worlds.</li>
+</ul>
+
+<h2>General game development topics</h2>
+<ul>
+<li><strong>Entity-component systems:</strong> As your game grows, straight <code>main.c</code> becomes unmanageable. Look into ECS patterns or at minimum split your code into modules (player.c, enemy.c, world.c).</li>
+<li><strong>Scene/level loading:</strong> Store level layouts in JSON or a custom format. Load and parse them at runtime instead of hardcoding positions.</li>
+<li><strong>Save systems:</strong> Serialize game state (player position, collected items, score) to a file using <code>SaveFileData()</code> and <code>LoadFileData()</code>.</li>
+<li><strong>Audio positioning:</strong> raylib supports 3D audio &mdash; sounds that pan and attenuate based on distance. Look into <code>SetSoundPosition</code> and the audio streaming API.</li>
+<li><strong>Physics engines:</strong> For realistic collision response, integrate a physics library. Popular C options: <a href="https://github.com/jrouwe/JoltPhysics">Jolt Physics</a>, <a href="https://github.com/bulletphysics/bullet3">Bullet</a>, or <a href="https://github.com/erincatto/box2d">Box2D</a> (2D only).</li>
+<li><strong>Spatial partitioning:</strong> Octrees or grid-based spatial hashing for collision detection with thousands of objects.</li>
+</ul>
+
+<h2>Project ideas (increasing difficulty)</h2>
+<table class="path">
+<tr><th>Project</th><th>Level</th><th>What you'll learn</th></tr>
+<tr><td>3D Pong</td><td><span class="badge easy">Easy</span></td><td>3D positioning, camera angles, ball physics in a plane</td></tr>
+<tr><td>Marble maze</td><td><span class="badge easy">Easy</span></td><td>Tilting a 3D board, gravity, collision response</td></tr>
+<tr><td>3D Breakout</td><td><span class="badge medium">Medium</span></td><td>Brick layouts in 3D, camera work, particle effects</td></tr>
+<tr><td>Tower defense</td><td><span class="badge medium">Medium</span></td><td>Pathfinding, enemy waves, placement mechanics, strategy UI</td></tr>
+<tr><td>3D racing game</td><td><span class="badge medium">Medium</span></td><td>Track splines, car physics, lap timing, AI opponents</td></tr>
+<tr><td>Voxel engine</td><td><span class="badge hard">Hard</span></td><td>Chunk meshing, block placement/removal, greedy meshing, Minecraft-style world generation</td></tr>
+<tr><td>3D metroidvania</td><td><span class="badge hard">Hard</span></td><td>Large interconnected levels, save systems, ability gating, boss fights</td></tr>
+<tr><td>Multiplayer arena</td><td><span class="badge hard">Hard</span></td><td>Networking (ENet or raw sockets), client-server architecture, lag compensation</td></tr>
+</table>
+
+<h2>Tools and resources</h2>
+<h3>3D modeling</h3>
+<ul>
+<li><a href="https://www.blender.org">Blender</a> &mdash; free, open-source, industry standard. Export as .gltf or .obj for raylib.</li>
+<li><a href="https://magicaVoxel.com">MagicaVoxel</a> &mdash; free voxel editor, exports .vox which raylib loads natively.</li>
+<li><a href="https://kenney.nl/assets">Kenney.nl</a> &mdash; free low-poly game asset packs (CC0 license).</li>
+</ul>
+
+<h3>Learning resources</h3>
+<ul>
+<li><a href="https://www.raylib.com">raylib.com</a> &mdash; official site with cheat sheet and API reference</li>
+<li><a href="https://github.com/raysan5/raylib/tree/master/examples">raylib examples</a> &mdash; study the source; there's an example for nearly every feature</li>
+<li><a href="https://www.raylib.com/games">raylib games</a> &mdash; open-source games made with raylib; read their code</li>
+<li><a href="https://learnopengl.com">LearnOpenGL</a> &mdash; deep dive into the graphics programming underneath raylib</li>
+<li><a href="https://gameprogrammingpatterns.com">Game Programming Patterns</a> &mdash; free online book on game architecture</li>
+</ul>
+
+<h3>Communities</h3>
+<ul>
+<li><a href="https://discord.gg/raylib">raylib Discord</a> &mdash; active community, very helpful for beginners</li>
+<li><a href="https://www.reddit.com/r/raylib/">r/raylib</a> &mdash; showcase your projects, ask questions</li>
+</ul>
+
+<h2>Final advice</h2>
+<div class="tip">
+<p><strong>Finish things.</strong> A small finished game teaches you more than a big unfinished one. Start tiny, polish it, ship it, then start the next one slightly bigger.</p>
+<p><strong>Read other people's code.</strong> The raylib examples and open-source raylib games are goldmines. Reading good code is as valuable as writing your own.</p>
+<p><strong>Don't learn everything upfront.</strong> You now know enough to build real 3D games. Learn shaders when your game needs shaders, not before. Just-in-time learning sticks better.</p>
+</div>
+
+<div class="pager"><a class="prev" href="10-project-shooter.html">&larr; 3D Shooter</a><a class="next" href="index.html">Back to Home &rarr;</a></div>
+  </main>
+</div>
+<script src="assets/highlight.js"></script>
+</body>
+</html>

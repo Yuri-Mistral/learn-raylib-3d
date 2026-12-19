@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project: 3D Coin Collector &middot; raylib 3D</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧊</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">🧊 raylib <span>3D</span></a>
+  <span class="tagline">from 2D to your first 3D games</span>
+</header>
+<div class="layout">
+  <aside class="sidebar">
+    <nav>
+      <div class="nav-section">Start</div>
+      <a href="index.html">Home & learning path</a>
+      <div class="nav-section">Lessons</div>
+      <a href="01-3d-coordinates.html">1. 3D coordinates & vectors</a>
+      <a href="02-first-3d-scene.html">2. Your first 3D scene</a>
+      <a href="03-camera.html">3. Cameras in 3D</a>
+      <a href="04-3d-shapes.html">4. 3D shapes & primitives</a>
+      <a href="05-models.html">5. Loading 3D models</a>
+      <a href="06-lighting-materials.html">6. Lighting & materials</a>
+      <a href="07-3d-input.html">7. Input & movement in 3D</a>
+      <a href="08-3d-collision.html">8. 3D collision detection</a>
+      <div class="nav-section">Projects</div>
+      <a href="09-project-collector.html">9. 3D Coin Collector</a>
+      <a href="10-project-shooter.html">10. 3D Shooter</a>
+      <a href="11-next-steps.html">Next steps</a></nav>
+  </aside>
+  <main class="content">
+<h1><span class="pagenum">Project 1</span> 3D Coin Collector <span class="badge medium">Medium</span></h1>
+<p class="lede">Combine everything you've learned: a first-person camera, a 3D world, and collectible objects. Collect all the coins before time runs out!</p>
+
+<h2>What you'll practice</h2>
+<ul>
+<li>First-person camera with mouse look and WASD movement</li>
+<li>3D world building with primitives</li>
+<li>Distance-based pickup detection</li>
+<li>Game state management (playing, won, lost)</li>
+<li>HUD with 2D text overlaid on 3D</li>
+</ul>
+
+<h2>The game</h2>
+<p>You spawn in a walled arena with 10 golden coins scattered around. Walk over them to collect. Collect all 10 before the 60-second timer expires. Some coins are on top of platforms &mdash; you'll need to jump to reach them.</p>
+
+<h2>Build it step by step</h2>
+<ol>
+<li>Set up the window, camera, and the FPS controller from Lesson 7 (mouse look + WASD + jumping).</li>
+<li>Build the arena: a ground plane, a grid, and 4 walls made from cubes around the edges.</li>
+<li>Add 3-4 platform cubes at different heights for verticality.</li>
+<li>Define 10 coin positions as <code>Vector3</code> array. Draw each as a rotating golden cylinder (thin, like a coin).</li>
+<li>Each frame, check <code>Vector3Distance</code> from the camera to each uncollected coin. If &lt; 1.0, mark it collected and increment score.</li>
+<li>Add a 60-second countdown timer. Display coins collected and time remaining as 2D HUD text after <code>EndMode3D()</code>.</li>
+<li>Win state: all coins collected &rarr; show "You Win!" screen. Lose state: timer hits 0 &rarr; show "Game Over". Press ENTER to restart.</li>
+</ol>
+
+<details class="hint"><summary>&#9654; Stuck? Show a hint</summary>
+<p>Store coins as a struct array: <code>typedef struct { Vector3 pos; bool collected; } Coin;</code> — this keeps position and state together. For the spinning coin effect, use <code>DrawCylinderEx</code> with a rotation, or simpler: draw a thin cube and vary its X scale with <code>fabsf(sinf(GetTime() * 3.0f))</code> to fake rotation.</p>
+</details>
+
+<h2>Solution</h2>
+<p>The full working code is hidden &mdash; try the steps above first, then reveal it:</p>
+<details class="solution"><summary>&#9654; Show the full solution code</summary>
+<pre class="code"><code class="lang-c">#include "raylib.h"
+#include "raymath.h"
+
+#define MAX_COINS 10
+
+typedef struct {
+    Vector3 pos;
+    bool collected;
+} Coin;
+
+int main(void)
+{
+    InitWindow(800, 450, "3D Coin Collector");
+    SetTargetFPS(60);
+    DisableCursor();
+
+    Camera3D camera = { 0 };
+    camera.position = (Vector3){ 0.0f, 1.6f, 8.0f };
+    camera.target = (Vector3){ 0.0f, 1.6f, 0.0f };
+    camera.up = (Vector3){ 0.0f, 1.0f, 0.0f };
+    camera.fovy = 60.0f;
+    camera.projection = CAMERA_PERSPECTIVE;
+
+    float yaw = PI, pitch = 0.0f;
+    float velocityY = 0.0f;
+    bool onGround = true;
+    const float gravity = 20.0f, jumpForce = 8.0f;
+    const float eyeHeight = 1.6f;
+
+    // Coin positions (some on platforms)
+    Coin coins[MAX_COINS] = {
+        { { -6, 1, -6 }, false }, { { 6, 1, -6 }, false },
+        { { -6, 1, 6 }, false },  { { 6, 1, 6 }, false },
+        { { 0, 1, -8 }, false },  { { 0, 3.5f, 0 }, false },
+        { { -4, 3.5f, 0 }, false }, { { 4, 3.5f, 0 }, false },
+        { { 0, 1, 8 }, false },   { { 0, 5.5f, -4 }, false }
+    };
+
+    // Platforms: { x, y, z, width, height, depth }
+    Vector3 platforms[] = {
+        { 0, 1.25f, 0 }, { -4, 1.25f, 0 }, { 4, 1.25f, 0 }, { 0, 2.75f, -4 }
+    };
+    Vector3 platformSizes[] = {
+        { 3, 2.5f, 3 }, { 2, 2.5f, 2 }, { 2, 2.5f, 2 }, { 2, 1.5f, 2 }
+    };
+    int platformCount = 4;
+
+    int score = 0;
+    float timeLeft = 60.0f;
+    bool gameOver = false, won = false;
+
+    while (!WindowShouldClose())
+    {
+        float dt = GetFrameTime();
+
+        if (!gameOver &amp;&amp; !won) {
+            timeLeft -= dt;
+            if (timeLeft &lt;= 0.0f) { timeLeft = 0; gameOver = true; EnableCursor(); }
+
+            // Mouse look
+            Vector2 md = GetMouseDelta();
+            yaw -= md.x * 0.003f;
+            pitch -= md.y * 0.003f;
+            pitch = Clamp(pitch, -PI/2.0f + 0.01f, PI/2.0f - 0.01f);
+
+            Vector3 forward = { cosf(pitch)*sinf(yaw), sinf(pitch), cosf(pitch)*cosf(yaw) };
+            camera.target = Vector3Add(camera.position, forward);
+
+            // WASD movement
+            Vector3 fFlat = { sinf(yaw), 0, cosf(yaw) };
+            Vector3 rFlat = { cosf(yaw), 0, -sinf(yaw) };
+            Vector3 move = { 0, 0, 0 };
+            if (IsKeyDown(KEY_W)) move = Vector3Add(move, fFlat);
+            if (IsKeyDown(KEY_S)) move = Vector3Subtract(move, fFlat);
+            if (IsKeyDown(KEY_D)) move = Vector3Add(move, rFlat);
+            if (IsKeyDown(KEY_A)) move = Vector3Subtract(move, rFlat);
+
+            if (Vector3Length(move) &gt; 0) {
+                move = Vector3Normalize(move);
+                camera.position = Vector3Add(camera.position, Vector3Scale(move, 5.0f * dt));
+            }
+
+            // Gravity and jumping
+            velocityY -= gravity * dt;
+            camera.position.y += velocityY * dt;
+
+            // Ground/platform collision (simple: check if standing on something)
+            float floorY = eyeHeight;
+            for (int i = 0; i &lt; platformCount; i++) {
+                float topY = platforms[i].y + platformSizes[i].y / 2.0f + eyeHeight;
+                if (fabsf(camera.position.x - platforms[i].x) &lt; platformSizes[i].x / 2.0f + 0.3f &amp;&amp;
+                    fabsf(camera.position.z - platforms[i].z) &lt; platformSizes[i].z / 2.0f + 0.3f &amp;&amp;
+                    camera.position.y &gt;= topY - 0.5f &amp;&amp; camera.position.y &lt;= topY + 0.5f) {
+                    floorY = topY;
+                }
+            }
+
+            if (camera.position.y &lt;= floorY) {
+                camera.position.y = floorY;
+                velocityY = 0;
+                onGround = true;
+            }
+            if (IsKeyPressed(KEY_SPACE) &amp;&amp; onGround) { velocityY = jumpForce; onGround = false; }
+
+            // Keep player in arena bounds
+            camera.position.x = Clamp(camera.position.x, -9.0f, 9.0f);
+            camera.position.z = Clamp(camera.position.z, -9.0f, 9.0f);
+
+            // Coin collection
+            for (int i = 0; i &lt; MAX_COINS; i++) {
+                if (!coins[i].collected &amp;&amp;
+                    Vector3Distance(camera.position, coins[i].pos) &lt; 1.2f) {
+                    coins[i].collected = true;
+                    score++;
+                    if (score == MAX_COINS) { won = true; EnableCursor(); }
+                }
+            }
+        }
+
+        // Restart
+        if ((gameOver || won) &amp;&amp; IsKeyPressed(KEY_ENTER)) {
+            score = 0; timeLeft = 60.0f; gameOver = false; won = false;
+            camera.position = (Vector3){ 0, 1.6f, 8 };
+            velocityY = 0;
+            for (int i = 0; i &lt; MAX_COINS; i++) coins[i].collected = false;
+            DisableCursor();
+        }
+
+        BeginDrawing();
+            ClearBackground(SKYBLUE);
+
+            BeginMode3D(camera);
+                // Ground
+                DrawPlane((Vector3){ 0, 0, 0 }, 20.0f, 20.0f, LIGHTGRAY);
+                DrawGrid(20, 1.0f);
+
+                // Walls
+                DrawCube((Vector3){ 0, 1.5f, -10 }, 20, 3, 0.5f, GRAY);
+                DrawCube((Vector3){ 0, 1.5f, 10 }, 20, 3, 0.5f, GRAY);
+                DrawCube((Vector3){ -10, 1.5f, 0 }, 0.5f, 3, 20, GRAY);
+                DrawCube((Vector3){ 10, 1.5f, 0 }, 0.5f, 3, 20, GRAY);
+
+                // Platforms
+                for (int i = 0; i &lt; platformCount; i++) {
+                    DrawCube(platforms[i], platformSizes[i].x, platformSizes[i].y, platformSizes[i].z, DARKBROWN);
+                    DrawCubeWires(platforms[i], platformSizes[i].x, platformSizes[i].y, platformSizes[i].z, BROWN);
+                }
+
+                // Coins (spinning gold cylinders)
+                for (int i = 0; i &lt; MAX_COINS; i++) {
+                    if (!coins[i].collected) {
+                        float spin = fabsf(sinf(GetTime() * 3.0f + i)) * 0.4f + 0.05f;
+                        DrawCylinderEx(coins[i].pos, spin, spin, 0.1f, 12, 12, GOLD);
+                        DrawCylinderWiresEx(coins[i].pos, spin, spin, 0.1f, 8, 8, ORANGE);
+                    }
+                }
+            EndMode3D();
+
+            // HUD
+            DrawText(TextFormat("Coins: %d/%d", score, MAX_COINS), 10, 10, 24, BLACK);
+            DrawText(TextFormat("Time: %.1f", timeLeft), 10, 40, 24, timeLeft &lt; 10 ? RED : BLACK);
+            DrawCircle(400, 225, 3, BLACK);  // crosshair
+
+            if (gameOver) {
+                DrawRectangle(0, 180, 800, 90, Fade(BLACK, 0.7f));
+                DrawText("TIME UP!", 330, 195, 40, RED);
+                DrawText(TextFormat("Coins: %d/%d", score, MAX_COINS), 330, 240, 20, WHITE);
+                DrawText("Press ENTER to retry", 300, 300, 20, WHITE);
+            }
+            if (won) {
+                DrawRectangle(0, 180, 800, 90, Fade(DARKGREEN, 0.8f));
+                DrawText("YOU WIN!", 340, 195, 40, GOLD);
+                DrawText(TextFormat("Time left: %.1f", timeLeft), 310, 240, 20, WHITE);
+                DrawText("Press ENTER to play again", 290, 300, 20, WHITE);
+            }
+        EndDrawing();
+    }
+
+    CloseWindow();
+    return 0;
+}</code></pre></details>
+
+<h2>Compile &amp; run</h2>
+<pre class="code"><code class="lang-bash"># Linux
+gcc collector.c -o game -lraylib -lGL -lm -lpthread -ldl -lrt -lX11 &amp;&amp; ./game
+# macOS
+cc collector.c -o game -lraylib -framework OpenGL -framework Cocoa -framework IOKit -framework CoreVideo &amp;&amp; ./game
+# Windows (MSYS2)
+gcc collector.c -o game.exe -lraylib -lopengl32 -lgdi32 -lwinmm &amp;&amp; ./game.exe</code></pre>
+
+<h2>Stretch goals</h2>
+<ul>
+<li>Add a sound effect when collecting a coin (<code>PlaySound</code>).</li>
+<li>Make some coins worth more points (different colors).</li>
+<li>Add enemies that patrol and cost you time if they touch you.</li>
+<li>Load a real coin model instead of a cylinder primitive.</li>
+<li>Add a minimap in the corner showing coin positions.</li>
+<li>Save the best time to a file and show it on the win screen.</li>
+</ul>
+
+<div class="pager"><a class="prev" href="08-3d-collision.html">&larr; 3D Collision</a><a class="next" href="10-project-shooter.html">Project: 3D Shooter &rarr;</a></div>
+  </main>
+</div>
+<script src="assets/highlight.js"></script>
+</body>
+</html>
