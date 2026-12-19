@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Home &middot; raylib 3D</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧊</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">🧊 raylib <span>3D</span></a>
+  <span class="tagline">from 2D to your first 3D games</span>
+</header>
+<div class="layout">
+  <aside class="sidebar">
+    <nav>
+      <div class="nav-section">Start</div>
+      <a href="index.html">Home & learning path</a>
+      <div class="nav-section">Lessons</div>
+      <a href="01-3d-coordinates.html">1. 3D coordinates & vectors</a>
+      <a href="02-first-3d-scene.html">2. Your first 3D scene</a>
+      <a href="03-camera.html">3. Cameras in 3D</a>
+      <a href="04-3d-shapes.html">4. 3D shapes & primitives</a>
+      <a href="05-models.html">5. Loading 3D models</a>
+      <a href="06-lighting-materials.html">6. Lighting & materials</a>
+      <a href="07-3d-input.html">7. Input & movement in 3D</a>
+      <a href="08-3d-collision.html">8. 3D collision detection</a>
+      <div class="nav-section">Projects</div>
+      <a href="09-project-collector.html">9. 3D Coin Collector</a>
+      <a href="10-project-shooter.html">10. 3D Shooter</a>
+      <a href="11-next-steps.html">Next steps</a></nav>
+  </aside>
+  <main class="content">
+<h1>Learn 3D game development with raylib</h1>
+<p class="lede">A concept-per-page guide that takes you from 2D raylib knowledge to building your own 3D games. You already know the basics of raylib &mdash; this site teaches you the third dimension.</p>
+
+<h2>What you'll learn</h2>
+<p>raylib has full 3D support: cameras, lighting, model loading, 3D collision, and more. This site picks up where the <a href="https://github.com/Yuri-Mistral/learn-raylib">2D basics</a> leave off and walks you through everything you need to build 3D games &mdash; from understanding 3D coordinates to shipping two complete 3D projects.</p>
+
+<h2>What you need to know first</h2>
+<p>You should be comfortable with the 2D raylib fundamentals: the game loop, drawing, input handling, and basic collision. If you haven't done the 2D tutorial yet, start there first. You also need a working raylib installation (covered in the <a href="https://github.com/Yuri-Mistral/learn-raylib/blob/main/01-setup.html">setup lesson</a>).</p>
+
+<h2>The learning path</h2>
+<p>Work through the pages in order. Type every code sample yourself &mdash; do not copy-paste &mdash; and experiment: change numbers, break things, fix them.</p>
+<table class="path">
+<tr><th>Page</th><th>Concept</th><th>You will be able to&hellip;</th></tr>
+<tr><td><a href="01-3d-coordinates.html">1. 3D coordinates</a></td><td>Vector3, axes, right-hand rule</td><td>think in three dimensions</td></tr>
+<tr><td><a href="02-first-3d-scene.html">2. First 3D scene</a></td><td><code>BeginMode3D</code>, <code>Camera3D</code>, <code>DrawCube</code></td><td>render your first 3D object</td></tr>
+<tr><td><a href="03-camera.html">3. Cameras</a></td><td>Camera types, position, target, up vector</td><td>control the player's viewpoint</td></tr>
+<tr><td><a href="04-3d-shapes.html">4. 3D shapes</a></td><td>Cubes, spheres, cylinders, planes, grids</td><td>build 3D scenes from primitives</td></tr>
+<tr><td><a href="05-models.html">5. Models</a></td><td>Loading .obj/.gltf, drawing, animations</td><td>put real 3D assets in your game</td></tr>
+<tr><td><a href="06-lighting-materials.html">6. Lighting</a></td><td>Materials, colors, ambient light</td><td>make your 3D world look good</td></tr>
+<tr><td><a href="07-3d-input.html">7. Input in 3D</a></td><td>Mouse look, WASD, flying cameras</td><td>move through your 3D world</td></tr>
+<tr><td><a href="08-3d-collision.html">8. 3D collision</a></td><td>Bounding boxes, spheres, raycasting</td><td>detect hits in three dimensions</td></tr>
+<tr><td><a href="09-project-collector.html">9. Project</a></td><td>3D Coin Collector</td><td>ship a complete 3D game</td></tr>
+<tr><td><a href="10-project-shooter.html">10. Project</a></td><td>3D Shooter</td><td>build an FPS-style demo</td></tr>
+</table>
+
+<h2>Quick reference</h2>
+<p>The core 3D rendering pattern in raylib:</p>
+<pre class="code"><code class="lang-c">BeginDrawing();
+    ClearBackground(RAYWHITE);
+    BeginMode3D(camera);
+        DrawCube(position, 2.0f, 2.0f, 2.0f, RED);
+        DrawGrid(10, 1.0f);
+    EndMode3D();
+    DrawText("HUD stays 2D", 10, 10, 20, BLACK);
+EndDrawing();</code></pre>
+<p>Everything between <code>BeginMode3D()</code> and <code>EndMode3D()</code> is rendered in 3D. Anything drawn after <code>EndMode3D()</code> (like UI and HUD) is back in 2D screen space.</p>
+
+<div class="tip">Serve this site locally with <code>python3 -m http.server</code> from the site folder and open <code>http://localhost:8000</code> &mdash; or just open <code>index.html</code> directly in a browser.</div>
+
+<div class="pager"><span></span><a class="next" href="01-3d-coordinates.html">3D Coordinates & Vectors &rarr;</a></div>
+  </main>
+</div>
+<script src="assets/highlight.js"></script>
+</body>
+</html>
