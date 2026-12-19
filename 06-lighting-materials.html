@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lighting & Materials &middot; raylib 3D</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧊</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">🧊 raylib <span>3D</span></a>
+  <span class="tagline">from 2D to your first 3D games</span>
+</header>
+<div class="layout">
+  <aside class="sidebar">
+    <nav>
+      <div class="nav-section">Start</div>
+      <a href="index.html">Home & learning path</a>
+      <div class="nav-section">Lessons</div>
+      <a href="01-3d-coordinates.html">1. 3D coordinates & vectors</a>
+      <a href="02-first-3d-scene.html">2. Your first 3D scene</a>
+      <a href="03-camera.html">3. Cameras in 3D</a>
+      <a href="04-3d-shapes.html">4. 3D shapes & primitives</a>
+      <a href="05-models.html">5. Loading 3D models</a>
+      <a href="06-lighting-materials.html">6. Lighting & materials</a>
+      <a href="07-3d-input.html">7. Input & movement in 3D</a>
+      <a href="08-3d-collision.html">8. 3D collision detection</a>
+      <div class="nav-section">Projects</div>
+      <a href="09-project-collector.html">9. 3D Coin Collector</a>
+      <a href="10-project-shooter.html">10. 3D Shooter</a>
+      <a href="11-next-steps.html">Next steps</a></nav>
+  </aside>
+  <main class="content">
+<h1><span class="pagenum">Lesson 6</span> Lighting &amp; Materials</h1>
+<p class="lede">Make your 3D world look good with colors, materials, and lighting. Understand how raylib handles 3D appearance.</p>
+
+<h2>How raylib handles 3D color</h2>
+<p>By default, raylib's 3D shapes are drawn with <strong>flat colors</strong> &mdash; no lighting calculations. The color you pass to <code>DrawCube</code> is the color you get, uniformly across all faces. This is fast and fine for prototyping, but real games need lighting and materials.</p>
+
+<h2>Vertex colors and shading</h2>
+<p>raylib's default 3D shapes do have basic per-face shading &mdash; faces pointing in different directions get slightly different shades, giving a sense of depth. But there's no dynamic lighting by default.</p>
+
+<h2>Working with materials</h2>
+<p>When you load a model, it comes with materials defined in the file. A <code>Material</code> in raylib contains:</p>
+<pre class="code"><code class="lang-c">typedef struct Material {
+    Shader shader;           // The shader used to render
+    MaterialMap *maps;       // Texture maps (albedo, normal, etc.)
+    float params[4];         // Generic parameters
+} Material;</code></pre>
+<p>The most important map is <code>MATERIAL_MAP_ALBEDO</code> &mdash; the base color texture:</p>
+<pre class="code"><code class="lang-c">Model model = LoadModel("model.obj");
+
+// Access the first material's albedo color
+Color *albedo = &amp;model.materials[0].maps[MATERIAL_MAP_ALBEDO].color;
+*albedo = RED;  // tint the model red
+
+// Or set a texture
+Texture2D tex = LoadTexture("texture.png");
+model.materials[0].maps[MATERIAL_MAP_ALBEDO].texture = tex;</code></pre>
+
+<h2>Tinting models at draw time</h2>
+<p>The simplest way to color a model is the tint parameter in <code>DrawModel</code>:</p>
+<pre class="code"><code class="lang-c">DrawModel(model, position, 1.0f, WHITE);   // original colors
+DrawModel(model, position, 1.0f, RED);     // tinted red
+DrawModel(model, position, 1.0f, Fade(WHITE, 0.5f));  // semi-transparent</code></pre>
+<p>The tint multiplies with the material color. <code>WHITE</code> (255,255,255) means "no change" since multiplying by 1.0 preserves the original.</p>
+
+<h2>Adding real lighting with rlgl</h2>
+<p>raylib's <code>rlgl</code> module (the low-level OpenGL abstraction) gives you access to real lighting. This is more advanced but here's a taste:</p>
+<pre class="code"><code class="lang-c">#include "raylib.h"
+#include "rlgl.h"
+
+// Inside your 3D drawing section:
+BeginMode3D(camera);
+    rlEnableLight(0);  // Enable light 0
+    rlSetLightPosition(0, 10.0f, 10.0f, 10.0f);  // position the light
+
+    DrawCube((Vector3){0,0,0}, 2.0f, 2.0f, 2.0f, RED);
+
+    rlDisableLight(0);
+EndMode3D();</code></pre>
+
+<div class="warn"><strong>Reality check:</strong> raylib's built-in lighting is limited compared to full game engines. For serious lighting (shadows, PBR, global illumination), most raylib games either write custom shaders or use the raylib extras library <strong>rlights</strong>. See the next-steps page for resources.</div>
+
+<h2>Using rlights for proper lighting</h2>
+<p>The community-maintained <strong>rlights</strong> header provides easy dynamic lights. Download <code>rlights.h</code> from the raylib extras repository and include it:</p>
+<pre class="code"><code class="lang-c">#include "raylib.h"
+#include "rlgl.h"
+#include "rlights.h"  // from raylib/extras
+
+int main(void)
+{
+    InitWindow(800, 450, "Lighting");
+    SetTargetFPS(60);
+
+    Camera3D camera = { 0 };
+    camera.position = (Vector3){ 4, 4, 4 };
+    camera.target = (Vector3){ 0, 1, 0 };
+    camera.up = (Vector3){ 0, 1, 0 };
+    camera.fovy = 45.0f;
+    camera.projection = CAMERA_PERSPECTIVE;
+
+    Shader shader = LoadShader("lights.vs", "lights.fs");
+    // Set the light uniforms (rlights handles this)
+    int lightsLoc = GetShaderLocation(shader, "lights");
+    
+    Light lights[MAX_LIGHTS] = { 0 };
+    lights[0] = CreateLight(LIGHT_POINT, (Vector3){ 2, 3, 2 }, WHITE, shader);
+    
+    Model model = LoadModel("model.obj");
+    model.materials[0].shader = shader;
+
+    while (!WindowShouldClose())
+    {
+        UpdateLightValues(shader, lights[0]);
+        
+        BeginDrawing();
+            ClearBackground(DARKGRAY);
+            BeginMode3D(camera);
+                DrawModel(model, (Vector3){0,0,0}, 1.0f, WHITE);
+                DrawGrid(10, 1.0f);
+            EndMode3D();
+        EndDrawing();
+    }
+    
+    UnloadModel(model);
+    UnloadShader(shader);
+    CloseWindow();
+    return 0;
+}</code></pre>
+
+<h2>Practical approach: baked-in colors</h2>
+<p>For many raylib games, the pragmatic approach is:</p>
+<ul>
+<li>Use models with textures that have lighting <strong>baked in</strong> (done in Blender or your 3D software)</li>
+<li>Use vertex colors for per-face variation</li>
+<li>Use the tint parameter for dynamic effects (flash red when hit, fade out on death)</li>
+<li>Fake shadows with dark transparent planes under objects</li>
+</ul>
+<pre class="code"><code class="lang-c">// Fake blob shadow under a character
+DrawPlane((Vector3){ playerPos.x, 0.01f, playerPos.z }, 1.5f, 1.5f, Fade(BLACK, 0.3f));
+DrawModel(characterModel, playerPos, 1.0f, WHITE);</code></pre>
+
+<h2>Material maps reference</h2>
+<table class="path">
+<tr><th>Map</th><th>Purpose</th></tr>
+<tr><td><code>MATERIAL_MAP_ALBEDO</code></td><td>Base color texture</td></tr>
+<tr><td><code>MATERIAL_MAP_NORMAL</code></td><td>Surface detail (bumps, dents) without extra geometry</td></tr>
+<tr><td><code>MATERIAL_MAP_METALNESS</code></td><td>How metallic the surface is</td></tr>
+<tr><td><code>MATERIAL_MAP_ROUGHNESS</code></td><td>How rough vs shiny the surface is</td></tr>
+<tr><td><code>MATERIAL_MAP_OCCLUSION</code></td><td>Ambient occlusion (darkened crevices)</td></tr>
+<tr><td><code>MATERIAL_MAP_EMISSION</code></td><td>Self-illumination (glowing parts)</td></tr>
+</table>
+<p>These maps are fully supported when loading .gltf files with PBR materials. For .obj files, you typically only get albedo.</p>
+
+<h2>Try it</h2>
+<ul>
+<li>Load a textured model and experiment with tinting it different colors.</li>
+<li>Create a day/night cycle by gradually changing the tint of all models and the background color.</li>
+<li>Add fake blob shadows under all your objects.</li>
+<li>If you're feeling ambitious, set up rlights with a moving point light.</li>
+</ul>
+
+<div class="pager"><a class="prev" href="05-models.html">&larr; Loading Models</a><a class="next" href="07-3d-input.html">Input &amp; Movement in 3D &rarr;</a></div>
+  </main>
+</div>
+<script src="assets/highlight.js"></script>
+</body>
+</html>

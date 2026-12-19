@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Collision Detection &middot; raylib 3D</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧊</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">🧊 raylib <span>3D</span></a>
+  <span class="tagline">from 2D to your first 3D games</span>
+</header>
+<div class="layout">
+  <aside class="sidebar">
+    <nav>
+      <div class="nav-section">Start</div>
+      <a href="index.html">Home & learning path</a>
+      <div class="nav-section">Lessons</div>
+      <a href="01-3d-coordinates.html">1. 3D coordinates & vectors</a>
+      <a href="02-first-3d-scene.html">2. Your first 3D scene</a>
+      <a href="03-camera.html">3. Cameras in 3D</a>
+      <a href="04-3d-shapes.html">4. 3D shapes & primitives</a>
+      <a href="05-models.html">5. Loading 3D models</a>
+      <a href="06-lighting-materials.html">6. Lighting & materials</a>
+      <a href="07-3d-input.html">7. Input & movement in 3D</a>
+      <a href="08-3d-collision.html">8. 3D collision detection</a>
+      <div class="nav-section">Projects</div>
+      <a href="09-project-collector.html">9. 3D Coin Collector</a>
+      <a href="10-project-shooter.html">10. 3D Shooter</a>
+      <a href="11-next-steps.html">Next steps</a></nav>
+  </aside>
+  <main class="content">
+<h1><span class="pagenum">Lesson 8</span> 3D Collision Detection</h1>
+<p class="lede">Detect when things touch in 3D space. Bounding boxes, sphere tests, and raycasting for shooting and interaction.</p>
+
+<h2>Bounding boxes</h2>
+<p>The most common 3D collision shape is the <strong>axis-aligned bounding box</strong> (AABB) &mdash; a box that never rotates, defined by two corners:</p>
+<pre class="code"><code class="lang-c">typedef struct BoundingBox {
+    Vector3 min;  // minimum corner (smallest x, y, z)
+    Vector3 max;  // maximum corner (largest x, y, z)
+} BoundingBox;</code></pre>
+
+<h3>Creating a bounding box from a position and size</h3>
+<pre class="code"><code class="lang-c">Vector3 center = { 0, 1, 0 };
+Vector3 halfSize = { 1, 1, 1 };  // half extents
+
+BoundingBox box = {
+    .min = Vector3Subtract(center, halfSize),
+    .max = Vector3Add(center, halfSize)
+};</code></pre>
+
+<h3>Box vs box collision</h3>
+<pre class="code"><code class="lang-c">BoundingBox playerBox = { /* ... */ };
+BoundingBox wallBox = { /* ... */ };
+
+if (CheckCollisionBoxes(playerBox, wallBox)) {
+    // Player is touching the wall
+}</code></pre>
+
+<h3>Getting a model's bounding box</h3>
+<pre class="code"><code class="lang-c">Model model = LoadModel("model.obj");
+BoundingBox bounds = GetModelBoundingBox(model);
+
+// The bounds are in model local space. To get world-space bounds
+// for a model drawn at 'position' with uniform 'scale':
+BoundingBox worldBounds = {
+    .min = Vector3Add(Vector3Scale(bounds.min, scale), position),
+    .max = Vector3Add(Vector3Scale(bounds.max, scale), position)
+};</code></pre>
+
+<h2>Sphere collision</h2>
+<p>Spheres are simpler and rotation-invariant &mdash; perfect for players, projectiles, and pickups:</p>
+<pre class="code"><code class="lang-c">Vector3 playerPos = { 0, 1, 0 };
+float playerRadius = 0.5f;
+
+Vector3 coinPos = { 3, 1, 0 };
+float coinRadius = 0.3f;
+
+// Sphere vs sphere
+if (CheckCollisionSpheres(playerPos, playerRadius, coinPos, coinRadius)) {
+    // Picked up the coin!
+}
+
+// Box vs sphere (e.g., player sphere vs wall box)
+if (CheckCollisionBoxSphere(wallBox, playerPos, playerRadius)) {
+    // Player hit the wall
+}</code></pre>
+
+<h2>Distance-based proximity</h2>
+<p>Sometimes you don't need exact collision &mdash; just "are these close enough":</p>
+<pre class="code"><code class="lang-c">if (Vector3Distance(playerPos, coinPos) &lt; 1.0f) {
+    // Close enough to pick up
+}</code></pre>
+<p>This is cheaper than full collision and works well for pickups, triggers, and interaction ranges.</p>
+
+<h2>Raycasting</h2>
+<p>Rays are essential for shooting, line-of-sight checks, and mouse picking. A <code>Ray</code> has an origin and a direction:</p>
+<pre class="code"><code class="lang-c">typedef struct Ray {
+    Vector3 position;   // origin
+    Vector3 direction;  // direction (should be normalized)
+} Ray;</code></pre>
+
+<h3>Ray vs box (shooting at walls)</h3>
+<pre class="code"><code class="lang-c">Ray ray = {
+    .position = camera.position,
+    .direction = forward  // normalized direction camera is facing
+};
+
+RayCollision hit = GetRayCollisionBox(ray, wallBox);
+
+if (hit.hit) {
+    // The ray hit the box
+    DrawSphere(hit.point, 0.1f, RED);          // impact point
+    float distance = hit.distance;              // how far away
+    Vector3 normal = hit.normal;                // surface normal at impact
+}</code></pre>
+
+<h3>Ray vs sphere (shooting at enemies)</h3>
+<pre class="code"><code class="lang-c">RayCollision hit = GetRayCollisionSphere(ray, enemyPos, enemyRadius);
+if (hit.hit) {
+    // Hit the enemy!
+}</code></pre>
+
+<h3>Ray vs model (precise mesh collision)</h3>
+<pre class="code"><code class="lang-c">RayCollision hit = GetRayCollisionModel(ray, model);
+if (hit.hit) {
+    // Hit the actual mesh triangles
+}</code></pre>
+<p>Model raycasting is more expensive (tests every triangle) but precise. Use bounding boxes for broad-phase and model raycasting only when needed.</p>
+
+<h2>Shooting from the camera (crosshair at screen center)</h2>
+<p>In an FPS, the shoot ray goes from the camera through the crosshair:</p>
+<pre class="code"><code class="lang-c">// The camera's forward vector IS the shoot direction
+Vector3 shootDir = Vector3Subtract(camera.target, camera.position);
+shootDir = Vector3Normalize(shootDir);
+
+Ray shootRay = { camera.position, shootDir };
+
+// Check against all enemies
+for (int i = 0; i &lt; enemyCount; i++) {
+    RayCollision hit = GetRayCollisionSphere(shootRay, enemies[i].position, 0.5f);
+    if (hit.hit) {
+        enemies[i].alive = false;
+        score += 100;
+        break;  // only hit the closest... or track all hits and pick nearest
+    }
+}</code></pre>
+
+<div class="tip"><strong>Finding the closest hit:</strong> When checking multiple objects, track the hit with the smallest <code>distance</code> value. That's the one the player actually hit first.</div>
+
+<h2>Mouse picking (clicking on 3D objects)</h2>
+<p>Convert a mouse click into a 3D ray with <code>GetMouseRay</code>:</p>
+<pre class="code"><code class="lang-c">if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+    Ray ray = GetMouseRay(GetMousePosition(), camera);
+
+    for (int i = 0; i &lt; objectCount; i++) {
+        RayCollision hit = GetRayCollisionBox(ray, objectBoxes[i]);
+        if (hit.hit) {
+            // Clicked on object i
+            selectedObject = i;
+            break;
+        }
+    }
+}</code></pre>
+
+<h2>Simple character controller collision</h2>
+<p>For a basic FPS, prevent the player from walking through walls:</p>
+<pre class="code"><code class="lang-c">Vector3 oldPos = camera.position;
+
+// ... apply movement input to camera.position ...
+
+// Check collision at the new position
+BoundingBox playerBox = {
+    .min = { camera.position.x - 0.3f, camera.position.y - 1.6f, camera.position.z - 0.3f },
+    .max = { camera.position.x + 0.3f, camera.position.y + 0.2f, camera.position.z + 0.3f }
+};
+
+for (int i = 0; i &lt; wallCount; i++) {
+    if (CheckCollisionBoxes(playerBox, walls[i])) {
+        camera.position = oldPos;  // undo the movement
+        break;
+    }
+}</code></pre>
+<p>This "move then undo" approach is simple and works for basic games. For sliding along walls, you'd resolve each axis separately (try X movement, check; try Z movement, check).</p>
+
+<h2>Collision layers and performance</h2>
+<p>For games with many objects, don't check every pair. Simple optimizations:</p>
+<ul>
+<li><strong>Distance culling:</strong> skip collision checks for objects far from the player</li>
+<li><strong>Broad phase:</strong> use bounding boxes first, then precise checks only for nearby pairs</li>
+<li><strong>Spatial partitioning:</strong> divide the world into a grid and only check objects in the same cell (covered in next steps)</li>
+</ul>
+<pre class="code"><code class="lang-c">// Simple distance culling
+for (int i = 0; i &lt; enemyCount; i++) {
+    if (Vector3Distance(camera.position, enemies[i].position) &gt; 50.0f) continue;
+    // ... do collision check ...
+}</code></pre>
+
+<h2>Try it</h2>
+<ul>
+<li>Create a room with 4 walls and use box collision to keep the player inside.</li>
+<li>Add targets that you can shoot by pressing the mouse button (raycast from camera).</li>
+<li>Make coins that disappear when the player gets close (distance check).</li>
+<li>Implement wall sliding: when blocked on one axis, allow movement on the other.</li>
+</ul>
+
+<div class="pager"><a class="prev" href="07-3d-input.html">&larr; Input &amp; Movement</a><a class="next" href="09-project-collector.html">Project: 3D Coin Collector &rarr;</a></div>
+  </main>
+</div>
+<script src="assets/highlight.js"></script>
+</body>
+</html>

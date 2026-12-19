@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Input & Movement in 3D &middot; raylib 3D</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧊</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">🧊 raylib <span>3D</span></a>
+  <span class="tagline">from 2D to your first 3D games</span>
+</header>
+<div class="layout">
+  <aside class="sidebar">
+    <nav>
+      <div class="nav-section">Start</div>
+      <a href="index.html">Home & learning path</a>
+      <div class="nav-section">Lessons</div>
+      <a href="01-3d-coordinates.html">1. 3D coordinates & vectors</a>
+      <a href="02-first-3d-scene.html">2. Your first 3D scene</a>
+      <a href="03-camera.html">3. Cameras in 3D</a>
+      <a href="04-3d-shapes.html">4. 3D shapes & primitives</a>
+      <a href="05-models.html">5. Loading 3D models</a>
+      <a href="06-lighting-materials.html">6. Lighting & materials</a>
+      <a href="07-3d-input.html">7. Input & movement in 3D</a>
+      <a href="08-3d-collision.html">8. 3D collision detection</a>
+      <div class="nav-section">Projects</div>
+      <a href="09-project-collector.html">9. 3D Coin Collector</a>
+      <a href="10-project-shooter.html">10. 3D Shooter</a>
+      <a href="11-next-steps.html">Next steps</a></nav>
+  </aside>
+  <main class="content">
+<h1><span class="pagenum">Lesson 7</span> Input &amp; Movement in 3D</h1>
+<p class="lede">Build a proper first-person controller: mouse look, WASD movement, jumping, and flying. This is the foundation of every 3D game.</p>
+
+<h2>Mouse look with DisableCursor</h2>
+<p>For first-person cameras, you want the mouse to control where the player looks. <code>DisableCursor()</code> hides the cursor and captures mouse movement:</p>
+<pre class="code"><code class="lang-c">DisableCursor();  // Call once after InitWindow
+
+// Each frame:
+Vector2 mouseDelta = GetMouseDelta();  // how far the mouse moved this frame
+
+float sensitivity = 0.003f;
+yaw   -= mouseDelta.x * sensitivity;  // horizontal look (left/right)
+pitch -= mouseDelta.y * sensitivity;  // vertical look (up/down)
+
+// Clamp pitch so you can't flip over backwards
+pitch = Clamp(pitch, -PI/2.0f + 0.01f, PI/2.0f - 0.01f);</code></pre>
+<p><code>yaw</code> is rotation around the Y axis (turning left/right). <code>pitch</code> is rotation up/down. Together they define where the camera looks.</p>
+
+<div class="tip"><strong>ESC to release:</strong> raylib automatically exits on ESC by default. Call <code>SetExitKey(KEY_NULL)</code> if you want ESC to release the cursor instead of closing the window, then handle it yourself: <code>if (IsKeyPressed(KEY_ESCAPE)) EnableCursor();</code></div>
+
+<h2>Computing the camera forward vector</h2>
+<p>From yaw and pitch, compute the direction the camera is facing:</p>
+<pre class="code"><code class="lang-c">Vector3 forward;
+forward.x = cosf(pitch) * sinf(yaw);
+forward.y = sinf(pitch);
+forward.z = cosf(pitch) * cosf(yaw);
+forward = Vector3Normalize(forward);
+
+// Update the camera
+camera.target = Vector3Add(camera.position, forward);</code></pre>
+
+<h2>WASD movement relative to camera</h2>
+<p>The player should move relative to where they're looking, not in world coordinates. Here's the full movement system:</p>
+<pre class="code"><code class="lang-c">// Calculate forward and right vectors on the XZ plane (no Y component)
+Vector3 forwardFlat = { sinf(yaw), 0.0f, cosf(yaw) };
+Vector3 rightFlat = { cosf(yaw), 0.0f, -sinf(yaw) };
+
+Vector3 moveDir = { 0, 0, 0 };
+float speed = 5.0f;
+float dt = GetFrameTime();
+
+if (IsKeyDown(KEY_W)) moveDir = Vector3Add(moveDir, forwardFlat);
+if (IsKeyDown(KEY_S)) moveDir = Vector3Subtract(moveDir, forwardFlat);
+if (IsKeyDown(KEY_D)) moveDir = Vector3Add(moveDir, rightFlat);
+if (IsKeyDown(KEY_A)) moveDir = Vector3Subtract(moveDir, rightFlat);
+
+// Normalize so diagonal movement isn't faster
+if (Vector3Length(moveDir) &gt; 0.0f) {
+    moveDir = Vector3Normalize(moveDir);
+    camera.position = Vector3Add(camera.position, Vector3Scale(moveDir, speed * dt));
+    camera.target = Vector3Add(camera.target, Vector3Scale(moveDir, speed * dt));
+}</code></pre>
+
+<div class="warn"><strong>Classic bug:</strong> If you don't normalize <code>moveDir</code>, moving diagonally (W+D) is faster than moving straight (W) because you're adding two unit vectors. Always normalize after combining inputs.</div>
+
+<h2>Complete first-person controller</h2>
+<p>Here's everything together &mdash; a complete FPS-style camera you can drop into any project:</p>
+<pre class="code"><code class="lang-c">#include "raylib.h"
+#include "raymath.h"
+
+int main(void)
+{
+    InitWindow(800, 450, "FPS Controller");
+    SetTargetFPS(60);
+    DisableCursor();
+
+    Camera3D camera = { 0 };
+    camera.position = (Vector3){ 0.0f, 1.6f, 5.0f };
+    camera.target = (Vector3){ 0.0f, 1.6f, 0.0f };
+    camera.up = (Vector3){ 0.0f, 1.0f, 0.0f };
+    camera.fovy = 60.0f;
+    camera.projection = CAMERA_PERSPECTIVE;
+
+    float yaw = PI;    // facing -Z initially
+    float pitch = 0.0f;
+    float sensitivity = 0.003f;
+    float moveSpeed = 5.0f;
+
+    // Some cubes to look at
+    Vector3 cubes[5] = {
+        { -3, 1, -5 }, { 3, 1, -5 }, { 0, 1, -10 },
+        { -5, 1, 0 },  { 5, 1, 0 }
+    };
+
+    while (!WindowShouldClose())
+    {
+        float dt = GetFrameTime();
+
+        // --- Mouse look ---
+        Vector2 mouseDelta = GetMouseDelta();
+        yaw -= mouseDelta.x * sensitivity;
+        pitch -= mouseDelta.y * sensitivity;
+        pitch = Clamp(pitch, -PI/2.0f + 0.01f, PI/2.0f - 0.01f);
+
+        // Compute forward vector from yaw/pitch
+        Vector3 forward = {
+            cosf(pitch) * sinf(yaw),
+            sinf(pitch),
+            cosf(pitch) * cosf(yaw)
+        };
+        camera.target = Vector3Add(camera.position, forward);
+
+        // --- WASD movement (on XZ plane) ---
+        Vector3 forwardFlat = { sinf(yaw), 0.0f, cosf(yaw) };
+        Vector3 rightFlat = { cosf(yaw), 0.0f, -sinf(yaw) };
+        Vector3 moveDir = { 0, 0, 0 };
+
+        if (IsKeyDown(KEY_W)) moveDir = Vector3Add(moveDir, forwardFlat);
+        if (IsKeyDown(KEY_S)) moveDir = Vector3Subtract(moveDir, forwardFlat);
+        if (IsKeyDown(KEY_D)) moveDir = Vector3Add(moveDir, rightFlat);
+        if (IsKeyDown(KEY_A)) moveDir = Vector3Subtract(moveDir, rightFlat);
+
+        if (Vector3Length(moveDir) &gt; 0.0f) {
+            moveDir = Vector3Normalize(moveDir);
+            Vector3 step = Vector3Scale(moveDir, moveSpeed * dt);
+            camera.position = Vector3Add(camera.position, step);
+        }
+
+        // --- Sprint with Shift ---
+        if (IsKeyDown(KEY_LEFT_SHIFT)) moveSpeed = 10.0f;
+        else moveSpeed = 5.0f;
+
+        // --- Draw ---
+        BeginDrawing();
+            ClearBackground(SKYBLUE);
+            BeginMode3D(camera);
+                DrawGrid(20, 1.0f);
+                for (int i = 0; i &lt; 5; i++) {
+                    DrawCube(cubes[i], 2.0f, 2.0f, 2.0f, RED);
+                    DrawCubeWires(cubes[i], 2.0f, 2.0f, 2.0f, MAROON);
+                }
+            EndMode3D();
+            DrawText("WASD to move, mouse to look, Shift to sprint", 10, 10, 20, BLACK);
+            DrawFPS(10, 40);
+        EndDrawing();
+    }
+
+    CloseWindow();
+    return 0;
+}</code></pre>
+
+<h2>Adding jumping and gravity</h2>
+<p>For a grounded character (not a flying camera), add vertical velocity and gravity:</p>
+<pre class="code"><code class="lang-c">float velocityY = 0.0f;
+float gravity = 20.0f;
+float jumpForce = 8.0f;
+bool onGround = true;
+float groundLevel = 1.6f;  // eye height when standing
+
+// Each frame:
+velocityY -= gravity * dt;
+camera.position.y += velocityY * dt;
+
+if (camera.position.y &lt;= groundLevel) {
+    camera.position.y = groundLevel;
+    velocityY = 0.0f;
+    onGround = true;
+}
+
+if (IsKeyPressed(KEY_SPACE) &amp;&amp; onGround) {
+    velocityY = jumpForce;
+    onGround = false;
+}</code></pre>
+
+<h2>Flying / noclip camera</h2>
+<p>For debugging or flying games, add Q/E or Space/Ctrl for up/down:</p>
+<pre class="code"><code class="lang-c">if (IsKeyDown(KEY_E) || IsKeyDown(KEY_SPACE))
+    camera.position.y += moveSpeed * dt;
+if (IsKeyDown(KEY_Q) || IsKeyDown(KEY_LEFT_CONTROL))
+    camera.position.y -= moveSpeed * dt;</code></pre>
+
+<h2>Gamepad support</h2>
+<p>raylib makes gamepad input straightforward:</p>
+<pre class="code"><code class="lang-c">if (IsGamepadAvailable(0)) {
+    // Left stick for movement
+    float lx = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X);
+    float ly = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_Y);
+    moveDir = Vector3Add(moveDir, Vector3Scale(rightFlat, lx));
+    moveDir = Vector3Add(moveDir, Vector3Scale(forwardFlat, -ly));
+
+    // Right stick for looking
+    float rx = GetGamepadAxisMovement(0, GAMEPAD_AXIS_RIGHT_X);
+    float ry = GetGamepadAxisMovement(0, GAMEPAD_AXIS_RIGHT_Y);
+    yaw -= rx * 2.0f * dt;
+    pitch -= ry * 2.0f * dt;
+
+    // A button to jump
+    if (IsGamepadButtonPressed(0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN) &amp;&amp; onGround) {
+        velocityY = jumpForce;
+    }
+}</code></pre>
+
+<h2>Try it</h2>
+<ul>
+<li>Add a crouch mechanic (hold Ctrl to lower the camera and slow movement).</li>
+<li>Add head bob: a subtle sine wave on the camera Y position when moving.</li>
+<li>Create a third-person controller where the camera orbits behind the player character.</li>
+<li>Add a "noclip" toggle key that switches between walking and flying modes.</li>
+</ul>
+
+<div class="pager"><a class="prev" href="06-lighting-materials.html">&larr; Lighting &amp; Materials</a><a class="next" href="08-3d-collision.html">3D Collision Detection &rarr;</a></div>
+  </main>
+</div>
+<script src="assets/highlight.js"></script>
+</body>
+</html>

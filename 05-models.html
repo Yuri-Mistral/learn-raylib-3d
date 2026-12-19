@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Loading 3D Models &middot; raylib 3D</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧊</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">🧊 raylib <span>3D</span></a>
+  <span class="tagline">from 2D to your first 3D games</span>
+</header>
+<div class="layout">
+  <aside class="sidebar">
+    <nav>
+      <div class="nav-section">Start</div>
+      <a href="index.html">Home & learning path</a>
+      <div class="nav-section">Lessons</div>
+      <a href="01-3d-coordinates.html">1. 3D coordinates & vectors</a>
+      <a href="02-first-3d-scene.html">2. Your first 3D scene</a>
+      <a href="03-camera.html">3. Cameras in 3D</a>
+      <a href="04-3d-shapes.html">4. 3D shapes & primitives</a>
+      <a href="05-models.html">5. Loading 3D models</a>
+      <a href="06-lighting-materials.html">6. Lighting & materials</a>
+      <a href="07-3d-input.html">7. Input & movement in 3D</a>
+      <a href="08-3d-collision.html">8. 3D collision detection</a>
+      <div class="nav-section">Projects</div>
+      <a href="09-project-collector.html">9. 3D Coin Collector</a>
+      <a href="10-project-shooter.html">10. 3D Shooter</a>
+      <a href="11-next-steps.html">Next steps</a></nav>
+  </aside>
+  <main class="content">
+<h1><span class="pagenum">Lesson 5</span> Loading 3D Models</h1>
+<p class="lede">Primitives are great for prototyping, but real games need real models. Learn to load, draw, transform, and animate 3D models in raylib.</p>
+
+<h2>Supported formats</h2>
+<p>raylib supports several 3D model formats:</p>
+<ul>
+<li><strong>.obj</strong> &mdash; Wavefront OBJ, the most common. Supports materials via .mtl files.</li>
+<li><strong>.gltf / .glb</strong> &mdash; Modern format with PBR materials and animations. Recommended for new projects.</li>
+<li><strong>.iqm</strong> &mdash; Inter-Quake Model, good for animated characters.</li>
+<li><strong>.vox</strong> &mdash; MagicaVoxel format for voxel art.</li>
+<li><strong>.m3d</strong> &mdash; Model 3D format.</li>
+</ul>
+
+<div class="tip"><strong>Where to get models:</strong> <a href="https://kenney.nl/assets">Kenney.nl</a> has excellent free low-poly game assets. <a href="https://opengameart.org">OpenGameArt</a> and <a href="https://sketchfab.com">Sketchfab</a> (filter by downloadable + CC license) are also great. You can create your own in <a href="https://www.blender.org">Blender</a>.</div>
+
+<h2>Loading and drawing a model</h2>
+<pre class="code"><code class="lang-c">#include "raylib.h"
+
+int main(void)
+{
+    InitWindow(800, 450, "Load a Model");
+    SetTargetFPS(60);
+
+    Camera3D camera = { 0 };
+    camera.position = (Vector3){ 4.0f, 4.0f, 4.0f };
+    camera.target = (Vector3){ 0.0f, 1.0f, 0.0f };
+    camera.up = (Vector3){ 0.0f, 1.0f, 0.0f };
+    camera.fovy = 45.0f;
+    camera.projection = CAMERA_PERSPECTIVE;
+
+    Model model = LoadModel("model.obj");
+
+    while (!WindowShouldClose())
+    {
+        BeginDrawing();
+            ClearBackground(RAYWHITE);
+
+            BeginMode3D(camera);
+                DrawModel(model, (Vector3){ 0, 0, 0 }, 1.0f, WHITE);
+                DrawGrid(10, 1.0f);
+            EndMode3D();
+        EndDrawing();
+    }
+
+    UnloadModel(model);
+    CloseWindow();
+    return 0;
+}</code></pre>
+
+<h2>DrawModel and DrawModelEx</h2>
+<pre class="code"><code class="lang-c">// Simple: position + uniform scale + tint
+DrawModel(model, (Vector3){ 0, 0, 0 }, 1.0f, WHITE);
+
+// Advanced: full transform control
+Vector3 position = { 0, 0, 0 };
+Vector3 rotationAxis = { 0, 1, 0 };  // rotate around Y
+float rotationAngle = 45.0f;          // degrees
+Vector3 scale = { 2.0f, 2.0f, 2.0f };
+Color tint = WHITE;
+
+DrawModelEx(model, position, rotationAxis, rotationAngle, scale, tint);
+
+// Wireframe overlay (useful for debugging)
+DrawModelWires(model, (Vector3){ 0, 0, 0 }, 1.0f, BLACK);
+DrawModelWiresEx(model, position, rotationAxis, rotationAngle, scale, BLACK);</code></pre>
+<p>The <code>tint</code> parameter multiplies with the model's material colors. Use <code>WHITE</code> for no tint, or any color to tint the whole model.</p>
+
+<h2>Model transformations</h2>
+<p>Models are drawn relative to their origin point (defined in the 3D software). Common adjustments:</p>
+<pre class="code"><code class="lang-c">// If the model is too big or too small, scale it:
+DrawModel(model, position, 0.01f, WHITE);  // scale down to 1%
+
+// If the model faces the wrong direction, rotate it:
+DrawModelEx(model, position, (Vector3){ 0, 1, 0 }, 180.0f, (Vector3){ 1, 1, 1 }, WHITE);
+
+// If the model's origin is at its feet vs center, adjust position:
+DrawModel(model, (Vector3){ pos.x, pos.y - 1.0f, pos.z }, 1.0f, WHITE);</code></pre>
+
+<h2>Model animations</h2>
+<p>If your model format supports animations (.gltf, .iqm), you can play them:</p>
+<pre class="code"><code class="lang-c">Model model = LoadModel("character.glb");
+
+// Load animations (returns array, count stored in animCount)
+int animCount = 0;
+ModelAnimation *animations = LoadModelAnimations("character.glb", &amp;animCount);
+int currentAnim = 0;
+int frameCounter = 0;
+
+while (!WindowShouldClose())
+{
+    // Update the animation each frame
+    UpdateModelAnimation(model, animations[currentAnim], frameCounter);
+    frameCounter++;
+    if (frameCounter &gt;= animations[currentAnim].frameCount) frameCounter = 0;
+
+    BeginDrawing();
+        ClearBackground(RAYWHITE);
+        BeginMode3D(camera);
+            DrawModel(model, (Vector3){ 0, 0, 0 }, 1.0f, WHITE);
+        EndMode3D();
+        DrawText(TextFormat("Animation: %d/%d", currentAnim + 1, animCount), 10, 10, 20, BLACK);
+    EndDrawing();
+
+    // Switch animations with number keys
+    for (int i = 0; i &lt; animCount &amp;&amp; i &lt; 9; i++) {
+        if (IsKeyPressed(KEY_ONE + i)) { currentAnim = i; frameCounter = 0; }
+    }
+}
+
+UnloadModelAnimations(animations, animCount);
+UnloadModel(model);</code></pre>
+
+<h2>Generating models procedurally</h2>
+<p>You can also create meshes from code without loading any file:</p>
+<pre class="code"><code class="lang-c">// Generate a mesh and upload it to GPU
+Mesh mesh = GenMeshCube(2.0f, 2.0f, 2.0f);  // width, height, depth
+Model model = LoadModelFromMesh(mesh);
+
+// Other generators:
+Mesh sphere = GenMeshSphere(1.0f, 16, 16);       // radius, rings, slices
+Mesh cylinder = GenMeshCylinder(0.5f, 2.0f, 16); // radius, height, slices
+Mesh plane = GenMeshPlane(10.0f, 10.0f, 1, 1);   // width, length, resX, resZ
+
+// Don't forget to unload:
+UnloadModel(model);  // This also unloads the mesh</code></pre>
+
+<h2>Bounding box for a model</h2>
+<p>Useful for collision detection (covered in Lesson 8):</p>
+<pre class="code"><code class="lang-c">BoundingBox bounds = GetModelBoundingBox(model);
+// bounds.min and bounds.max are Vector3 corners of the box
+
+// To get the bounding box at a specific position:
+BoundingBox movedBounds = bounds;
+movedBounds.min = Vector3Add(bounds.min, position);
+movedBounds.max = Vector3Add(bounds.max, position);</code></pre>
+
+<div class="warn"><strong>Common issue:</strong> If your model doesn't appear, check: (1) the file path is correct relative to the working directory, (2) the model isn't scaled to 0 or 10000x, (3) the camera is looking at the right place. Use <code>DrawModelWires</code> and <code>DrawGrid</code> to debug.</div>
+
+<h2>Try it</h2>
+<ul>
+<li>Download a free model from Kenney.nl and load it into a basic scene.</li>
+<li>Make the model rotate continuously using <code>DrawModelEx</code> with an angle that increases each frame.</li>
+<li>Load a model with animations and cycle through them with keyboard input.</li>
+<li>Place multiple copies of the same model at different positions and scales.</li>
+</ul>
+
+<div class="pager"><a class="prev" href="04-3d-shapes.html">&larr; 3D Shapes</a><a class="next" href="06-lighting-materials.html">Lighting &amp; Materials &rarr;</a></div>
+  </main>
+</div>
+<script src="assets/highlight.js"></script>
+</body>
+</html>
