@@ -74,9 +74,9 @@ DrawCylinderWires((Vector3){ 0, 1, 0 }, 0.5f, 0.5f, 2.0f, 8, BLACK);</code></pre
 <p>The position is at the <strong>base</strong> of the cylinder (unlike cubes and spheres which are centered). The cylinder extends upward from the position by <code>height</code>.</p>
 
 <h2>Planes</h2>
-<pre class="code"><code class="lang-c">// DrawPlane: center position, width (X), length (Z), color
+<pre class="code"><code class="lang-c">// DrawPlane: center position, size (X and Z), color
 // Creates a flat plane on the XZ plane (the "floor")
-DrawPlane((Vector3){ 0, 0, 0 }, 10.0f, 10.0f, LIGHTGRAY);</code></pre>
+DrawPlane((Vector3){ 0, 0, 0 }, (Vector2){ 10.0f, 10.0f }, LIGHTGRAY);</code></pre>
 <p>Perfect for floors, ground, and shadows. The plane faces up (+Y normal).</p>
 
 <h2>Grid</h2>
@@ -118,7 +118,7 @@ int main(void)
 
             BeginMode3D(camera);
                 // Ground
-                DrawPlane((Vector3){ 0, 0, 0 }, 20.0f, 20.0f, LIGHTGRAY);
+                DrawPlane((Vector3){ 0, 0, 0 }, (Vector2){ 20.0f, 20.0f }, LIGHTGRAY);
                 DrawGrid(20, 1.0f);
 
                 // A house: cube body + cylinder/cone roof

@@ -139,7 +139,7 @@ int main(void)
 <li>Fake shadows with dark transparent planes under objects</li>
 </ul>
 <pre class="code"><code class="lang-c">// Fake blob shadow under a character
-DrawPlane((Vector3){ playerPos.x, 0.01f, playerPos.z }, 1.5f, 1.5f, Fade(BLACK, 0.3f));
+DrawPlane((Vector3){ playerPos.x, 0.01f, playerPos.z }, (Vector2){ 1.5f, 1.5f }, Fade(BLACK, 0.3f));
 DrawModel(characterModel, playerPos, 1.0f, WHITE);</code></pre>
 
 <h2>Material maps reference</h2>
