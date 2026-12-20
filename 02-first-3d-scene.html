@@ -33,7 +33,7 @@
   </aside>
   <main class="content">
 <h1><span class="pagenum">Lesson 2</span> Your First 3D Scene</h1>
-<p class="lede">Render a spinning cube in 3D space. This page introduces <code>BeginMode3D</code>, <code>Camera3D</code>, and the basic 3D rendering pipeline.</p>
+<p class="lede">Render your first cube in 3D space. This page introduces <code>BeginMode3D</code>, <code>Camera3D</code>, and the basic 3D rendering pipeline.</p>
 
 <h2>The 3D rendering pattern</h2>
 <p>In 2D raylib, everything you draw goes between <code>BeginDrawing()</code> and <code>EndDrawing()</code>. In 3D, you wrap your 3D drawing calls in an additional pair: <code>BeginMode3D(camera)</code> and <code>EndMode3D()</code>.</p>
@@ -66,7 +66,7 @@ camera.fovy = 45.0f;                                  // field of view
 camera.projection = CAMERA_PERSPECTIVE;</code></pre>
 
 <h2>Your first 3D program</h2>
-<p>Here's a complete program that renders a spinning cube:</p>
+<p>Here's a complete program that renders your first cube:</p>
 <pre class="code"><code class="lang-c">#include "raylib.h"
 #include "raymath.h"
 
@@ -86,9 +86,6 @@ int main(void)
 
     while (!WindowShouldClose())
     {
-        // Slowly rotate the cube around the Y axis
-        cubePosition.y += 0.0f; // position stays, we'll rotate via DrawCube
-
         BeginDrawing();
             ClearBackground(RAYWHITE);
 
@@ -121,7 +118,7 @@ gcc main.c -o main.exe -lraylib -lopengl32 -lgdi32 -lwinmm &amp;&amp; ./main.exe
 <h2>What each piece does</h2>
 <ul>
 <li><code>BeginMode3D(camera)</code> &mdash; switches rendering to 3D mode using the given camera. All subsequent draw calls are transformed by the camera's view and projection matrices.</li>
-<li><code>DrawCube(position, width, height, length, color)</code> &mdash; draws a cube centered at <code>position</code> with the given dimensions. The cube extends half its size in each direction from the center.</li>
+<li><code>DrawCube(position, width, height, length, color)</code> &mdash; draws a cube centered at <code>position</code> with the given dimensions. The cube extends half its size in each direction from the center. It is axis-aligned; rotation with <code>DrawModelEx()</code> is covered in lesson 5.</li>
 <li><code>DrawCubeWires(...)</code> &mdash; draws just the edges of the cube. Great for debugging and a nice visual style.</li>
 <li><code>DrawGrid(slices, spacing)</code> &mdash; draws a grid on the XZ plane (the "floor"). <code>slices</code> is the number of lines on each side, <code>spacing</code> is the distance between lines. <code>DrawGrid(10, 1.0f)</code> creates a 20x20 unit grid.</li>
 <li><code>EndMode3D()</code> &mdash; switches back to 2D mode. Anything drawn after this appears on top of the 3D scene in screen space.</li>
